@@ -339,7 +339,7 @@ export function initChallenge( root, data, welcomeMessage ) {
 		hideCompletionActions();
 		updatePanel();
 		emitActiveStep( { initial: true } );
-		inputEl.focus();
+		inputEl.focus( { preventScroll: true } );
 
 		root.dispatchEvent(
 			new CustomEvent( 'forwp-ac-terminal-challenge-retake', {
@@ -431,7 +431,7 @@ export function initChallenge( root, data, welcomeMessage ) {
 
 		isBusy = false;
 		inputEl.disabled = false;
-		inputEl.focus();
+		inputEl.focus( { preventScroll: true } );
 
 		emitActiveStep( { error: true, command: cmd } );
 
@@ -495,7 +495,7 @@ export function initChallenge( root, data, welcomeMessage ) {
 
 		isBusy = false;
 		inputEl.disabled = false;
-		inputEl.focus();
+		inputEl.focus( { preventScroll: true } );
 
 		emitActiveStep( { command: cmd } );
 
@@ -556,5 +556,5 @@ export function initChallenge( root, data, welcomeMessage ) {
 		runCommand( value );
 	} );
 
-	inputEl.focus();
+	inputEl.focus( { preventScroll: true } );
 }

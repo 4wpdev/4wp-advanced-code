@@ -5,6 +5,7 @@
 import { findCommand } from './find-command.js';
 import { initChallenge } from './challenge-app.js';
 import { createCommandHistory } from './command-history.js';
+import { createTerminalState } from './terminal-state.js';
 
 function escapeHtml( text ) {
 	return String( text )
@@ -194,6 +195,8 @@ export function initTerminal( root, data, welcomeMessage ) {
 		docLabel: data?.docLabel || '',
 	};
 	let isBusy = false;
+	// Scenario memory (profile "state"); empty for classic profiles.
+	const scenario = createTerminalState( data );
 	const commandHistory = createCommandHistory( inputEl );
 	commandHistory.attach();
 
@@ -268,7 +271,8 @@ export function initTerminal( root, data, welcomeMessage ) {
 			) }</span>`
 		);
 
-		const result = findCommand( cmd, commands, profileMeta );
+		const result = findCommand( cmd, commands, profileMeta, scenario.get() );
+		scenario.apply( result );
 
 		try {
 			await streamCommandOutput( outputEl, result );
@@ -295,7 +299,7 @@ export function initTerminal( root, data, welcomeMessage ) {
 			isBusy = false;
 			inputEl.disabled = false;
 			root.classList.remove( 'forwp-ac-terminal--busy' );
-			inputEl.focus();
+			inputEl.focus( { preventScroll: true } );
 			scrollOutputToBottom( outputEl );
 		}
 	}
@@ -316,5 +320,5 @@ export function initTerminal( root, data, welcomeMessage ) {
 		runCommand( btn.getAttribute( 'data-forwp-cmd' ) );
 	} );
 
-	inputEl.focus();
+	inputEl.focus( { preventScroll: true } );
 }
