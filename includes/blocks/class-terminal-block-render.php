@@ -54,6 +54,15 @@ class Terminal_Block_Render {
 			? __( 'Practice challenge', '4wp-advanced-code' )
 			: $rest_profile . ' — bash';
 
+		/**
+		 * Terminal header title (e.g. LMS4WP shows the chapter title for lesson terminals).
+		 *
+		 * @param string               $title      Default title.
+		 * @param string               $profile    Profile slug used for REST.
+		 * @param array<string, mixed> $attributes Block attributes.
+		 */
+		$title = (string) apply_filters( 'forwp_ac_terminal_title', $title, $rest_profile, $attributes );
+
 		$is_challenge = 'embedded' === $profile;
 
 		if ( $is_challenge ) {

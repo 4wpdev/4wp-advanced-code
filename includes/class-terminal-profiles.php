@@ -545,6 +545,18 @@ class Terminal_Profiles {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	public static function load( string $profile ) {
+		/**
+		 * Supply profile data from another source instead of a JSON file
+		 * (e.g. LMS4WP builds a lesson terminal from its course chapter data).
+		 *
+		 * @param array<string, mixed>|null $data    Profile data, or null to read the JSON file.
+		 * @param string                     $profile Profile slug.
+		 */
+		$provided = apply_filters( 'forwp_ac_terminal_profile_data', null, $profile );
+		if ( is_array( $provided ) ) {
+			return $provided;
+		}
+
 		$path = self::get_path( $profile );
 
 		if ( ! is_readable( $path ) ) {
