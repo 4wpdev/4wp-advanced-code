@@ -806,6 +806,8 @@ class Settings {
 			'scss'        => 'SCSS',
 			'python'      => 'Python',
 			'json'        => 'JSON',
+			'graphql'     => 'GraphQL',
+			'liquid'      => 'Liquid',
 			'sql'         => 'SQL',
 			'bash'        => 'Bash / Shell',
 			'powershell'  => 'PowerShell',

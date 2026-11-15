@@ -18,6 +18,8 @@ export function getLanguageOptions() {
 		{ label: 'SCSS', value: 'scss' },
 		{ label: 'Python', value: 'python' },
 		{ label: 'JSON', value: 'json' },
+		{ label: 'GraphQL', value: 'graphql' },
+		{ label: 'Liquid', value: 'liquid' },
 		{ label: 'SQL', value: 'sql' },
 		{ label: 'Bash / Shell', value: 'bash' },
 		{ label: 'PowerShell', value: 'powershell' },
