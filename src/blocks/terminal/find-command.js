@@ -92,7 +92,7 @@ function resolveEmulate( entry ) {
  */
 function matchPattern( pattern, input ) {
 	const source = String( pattern );
-	if ( ! /\{[a-z_][\w.]*(\.\.\.)?\}/i.test( source ) ) {
+	if ( ! /\{[a-z_]\w*(?:\.\w+)*(\.\.\.)?\}/i.test( source ) ) {
 		if ( ! input.toLowerCase().startsWith( source.toLowerCase() ) ) {
 			return null;
 		}
@@ -102,7 +102,7 @@ function matchPattern( pattern, input ) {
 	const names = [];
 	let regex = '';
 	let last = 0;
-	const re = /\{([a-z_][\w.]*)(\.\.\.)?\}/gi;
+	const re = /\{([a-z_]\w*(?:\.\w+)*)(\.\.\.)?\}/gi;
 	let m;
 	while ( ( m = re.exec( source ) ) !== null ) {
 		regex += source
@@ -222,11 +222,16 @@ export function findCommand( inputCommand, commands, profileMeta = {}, state = {
 	const command = input.toLowerCase();
 	const list = Array.isArray( commands ) ? commands : [];
 
-	const exactMatch = list.find(
-		( c ) =>
-			typeof c.command === 'string' &&
-			c.command.toLowerCase().replace( /\s+/g, ' ' ) === command
-	);
+	// Case-sensitive first (git branch -d ≠ -D), then case-insensitive.
+	const exactMatch =
+		list.find(
+			( c ) => typeof c.command === 'string' && c.command.replace( /\s+/g, ' ' ) === input
+		) ||
+		list.find(
+			( c ) =>
+				typeof c.command === 'string' &&
+				c.command.toLowerCase().replace( /\s+/g, ' ' ) === command
+		);
 	if ( exactMatch ) {
 		return buildResult( exactMatch, {}, state, profileMeta );
 	}
@@ -239,6 +244,16 @@ export function findCommand( inputCommand, commands, profileMeta = {}, state = {
 		if ( captures ) {
 			return buildResult( entry, captures, state, profileMeta );
 		}
+	}
+
+	const fallback = profileMeta?.fallback;
+	if ( fallback && typeof fallback.output === 'string' && fallback.output !== '' ) {
+		return buildResult(
+			{ ...fallback, slug: 'help', set: null, reset: false },
+			{ input },
+			state,
+			profileMeta
+		);
 	}
 
 	return {

@@ -25,7 +25,8 @@
      */
     function resolveLanguage(codeEl, root) {
         const fromData = (root && root.getAttribute('data-language')) || '';
-        if (fromData && fromData !== 'auto' && fromData !== 'plaintext') {
+        if (fromData && fromData !== 'auto') {
+            // "plaintext" is an explicit pick too (TEXT badge) — no auto-detect.
             return fromData;
         }
 
@@ -39,6 +40,49 @@
     }
 
     /**
+     * Liquid (Shopify) grammar: HTML with {% tags %} and {{ output | filters }}.
+     */
+    function registerLiquid() {
+        if (typeof hljs.getLanguage === 'function' && hljs.getLanguage('liquid')) {
+            return;
+        }
+        hljs.registerLanguage('liquid', function (hljs) {
+            const strings = [hljs.QUOTE_STRING_MODE, hljs.APOS_STRING_MODE, { className: 'number', begin: /\b\d+(\.\d+)?\b/ }];
+            return {
+                name: 'Liquid',
+                aliases: ['shopify-liquid'],
+                case_insensitive: false,
+                subLanguage: 'xml',
+                contains: [
+                    hljs.COMMENT(/\{%-?\s*comment\s*-?%\}/, /\{%-?\s*endcomment\s*-?%\}/),
+                    {
+                        className: 'template-tag',
+                        begin: /\{%-?/,
+                        end: /-?%\}/,
+                        contains: [
+                            {
+                                className: 'keyword',
+                                begin: /\b(if|elsif|else|endif|unless|endunless|case|when|endcase|for|endfor|in|break|continue|cycle|tablerow|endtablerow|assign|capture|endcapture|increment|decrement|render|include|section|sections|schema|endschema|style|endstyle|javascript|endjavascript|stylesheet|endstylesheet|paginate|endpaginate|form|endform|liquid|echo|raw|endraw|layout|with|as|by|and|or|contains)\b/
+                            },
+                            { className: 'literal', begin: /\b(true|false|nil|blank|empty)\b/ },
+                            { className: 'built_in', begin: /\|\s*[a-z_]+/ }
+                        ].concat(strings)
+                    },
+                    {
+                        className: 'template-variable',
+                        begin: /\{\{-?/,
+                        end: /-?\}\}/,
+                        contains: [
+                            { className: 'built_in', begin: /\|\s*[a-z_]+/ },
+                            { className: 'literal', begin: /\b(true|false|nil|blank|empty)\b/ }
+                        ].concat(strings)
+                    }
+                ]
+            };
+        });
+    }
+
+    /**
      * Initialize syntax highlighting
      */
     function initializeHighlighting() {
@@ -47,6 +91,8 @@
             console.warn('4WP Advanced Code: Highlight.js not loaded');
             return;
         }
+
+        registerLiquid();
 
         // Configure highlight.js
         hljs.configure({
@@ -65,6 +111,8 @@
                 'yaml',
                 'xml',
                 'markdown',
+                'graphql',
+                'liquid',
             ]
         });
 
@@ -78,7 +126,9 @@
 
             let result;
             try {
-                if (forced && typeof hljs.getLanguage === 'function' && hljs.getLanguage(forced)) {
+                if (forced === 'plaintext') {
+                    result = { value: escapeHtml(source), language: 'text' };
+                } else if (forced && typeof hljs.getLanguage === 'function' && hljs.getLanguage(forced)) {
                     result = hljs.highlight(source, { language: forced, ignoreIllegals: true });
                 } else if (forced) {
                     // Known label but no hljs grammar — keep plain text, keep label.
@@ -100,7 +150,7 @@
 
             // Explicit language from PHP/editor: never rewrite the badge.
             if (forced && languageSpan) {
-                languageSpan.textContent = forced.toUpperCase();
+                languageSpan.textContent = forced === 'plaintext' ? 'TEXT' : forced.toUpperCase();
             }
 
             block.innerHTML = result.value;

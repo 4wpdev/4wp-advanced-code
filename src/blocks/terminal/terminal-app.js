@@ -193,6 +193,8 @@ export function initTerminal( root, data, welcomeMessage ) {
 	const profileMeta = {
 		docBase: data?.docBase || '',
 		docLabel: data?.docLabel || '',
+		// Optional answer for unknown input: { output, tip } with {input} placeholder.
+		fallback: data?.fallback && typeof data.fallback === 'object' ? data.fallback : null,
 	};
 	let isBusy = false;
 	// Scenario memory (profile "state"); empty for classic profiles.
