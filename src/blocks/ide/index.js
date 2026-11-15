@@ -558,9 +558,40 @@ function Edit( { attributes, setAttributes } ) {
 	);
 }
 
+/**
+ * Lesson practice (attribute "practice"): tasks come from the
+ * forwp_ac_ide_practice_data filter, so the editor shows a placeholder.
+ */
+function PracticeEdit( { attributes } ) {
+	const blockProps = useBlockProps( {
+		className: 'forwp-ac-ide-block forwp-ac-ide-block--practice',
+	} );
+
+	return (
+		<div { ...blockProps }>
+			<p>
+				<strong>{ __( 'IDE practice', '4wp-advanced-code' ) }</strong>
+				{ ': ' }
+				<code>{ attributes.practice }</code>
+			</p>
+			<p>
+				{ __(
+					'Tasks are provided by the site (forwp_ac_ide_practice_data) and shown on the front end.',
+					'4wp-advanced-code'
+				) }
+			</p>
+		</div>
+	);
+}
+
 registerBlockType( metadata.name, {
 	...metadata,
 	icon: ideIcon,
-	edit: Edit,
+	edit: ( props ) =>
+		props.attributes.practice ? (
+			<PracticeEdit { ...props } />
+		) : (
+			<Edit { ...props } />
+		),
 	save: () => null,
 } );

@@ -51,6 +51,21 @@ async function getMermaid() {
 }
 
 /**
+ * With htmlLabels off Mermaid parses labels as Markdown and drops anything
+ * that is not a paragraph, so "1. Step" (a list) renders as an empty box.
+ * Swap the space after a leading list marker for a no-break space.
+ *
+ * @param {string} source Mermaid source.
+ * @return {string}
+ */
+export function protectLabels( source ) {
+	return source.replace(
+		/(["[({|>]|\[\/|\(\[|\[\[|\(\(|\{\{)(["\s]*)(\d+[.)]|[-*+])[ \t]+/g,
+		'$1$2$3 '
+	);
+}
+
+/**
  * @param {'light'|'dark'} theme Plugin theme → Mermaid theme.
  */
 function mermaidTheme( theme ) {
@@ -82,7 +97,7 @@ export function renderMermaid( source, theme = 'light' ) {
 			theme: mermaidTheme( theme ),
 		} );
 
-		return mermaid.render( id, source );
+		return mermaid.render( id, protectLabels( source ) );
 	} );
 
 	renderQueue = task.catch( () => undefined );

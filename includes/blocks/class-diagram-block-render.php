@@ -85,6 +85,9 @@ class Diagram_Block_Render {
 			<?php if ( $png_id > 0 ) : ?>
 				data-forwp-png-id="<?php echo esc_attr( (string) $png_id ); ?>"
 			<?php endif; ?>
+			<?php if ( '' === $img_html && '' === $svg_html && '' !== $code ) : ?>
+				data-forwp-mermaid-src="<?php echo esc_url( self::mermaid_src() ); ?>"
+			<?php endif; ?>
 		>
 			<div class="forwp-diagram__canvas">
 				<?php
@@ -195,6 +198,14 @@ class Diagram_Block_Render {
 		$plugin = get_option( 'forwp_advanced_code_theme', 'light' );
 
 		return in_array( $plugin, array( 'dark', 'terminal' ), true ) ? 'dark' : 'light';
+	}
+
+	/**
+	 * Local Mermaid bundle for front-end rendering of diagrams without saved SVG.
+	 */
+	private static function mermaid_src(): string {
+		$version = defined( 'FORWP_ADVANCED_CODE_MERMAID_VERSION' ) ? FORWP_ADVANCED_CODE_MERMAID_VERSION : '11.6.0';
+		return add_query_arg( 'ver', $version, FORWP_ADVANCED_CODE_URL . 'assets/vendor/mermaid/mermaid.min.js' );
 	}
 
 	/**

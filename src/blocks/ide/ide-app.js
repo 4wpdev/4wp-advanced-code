@@ -25,6 +25,16 @@ function labels() {
 			groupTour: 'Group tour',
 			hookQuiz: 'Hook quiz',
 			hookWizard: 'Hook wizard',
+			practice: 'Practice',
+			taskOf: 'Task %1$s of %2$s',
+			nextTask: 'Next task',
+			explorer: 'Explorer',
+			compact: 'Fit to column',
+			run: 'Run',
+			runNote: 'Simulated run: PHP is not executed.',
+			runOk: 'Done. No errors.',
+			didYouMean: 'Did you mean %s()?',
+			wide: 'Wide layout',
 			loadError:
 				'Could not load this hook wizard. Check that the theme hooks JSON exists.',
 			fullView: 'Full view',
@@ -40,13 +50,16 @@ function formatHookOf( current, total ) {
 	return labels().hookOf.replace( '%1$s', String( current ) ).replace( '%2$s', String( total ) );
 }
 
-function formatProgress( wizard, wizardIndex, wizardsLength, current, total ) {
+function formatProgress( wizard, wizardIndex, wizardsLength, current, total, practice = false ) {
 	const step = formatStepOf( current, total );
 	if ( wizardsLength <= 1 ) {
 		return step;
 	}
+	const of = practice
+		? labels().taskOf.replace( '%1$s', String( wizardIndex + 1 ) ).replace( '%2$s', String( wizardsLength ) )
+		: formatHookOf( wizardIndex + 1, wizardsLength );
 	const slug = wizard.slug || wizard.name || '';
-	return `${ slug } · ${ formatHookOf( wizardIndex + 1, wizardsLength ) } · ${ step }`;
+	return slug ? `${ slug } · ${ of } · ${ step }` : `${ of } · ${ step }`;
 }
 
 function escapeHtml( value ) {
@@ -141,7 +154,7 @@ function syncGutter( textarea, gutter ) {
 	gutter.scrollTop = textarea.scrollTop;
 }
 
-function checkPractice( code, check ) {
+export function checkPractice( code, check ) {
 	if ( ! check ) {
 		return { ok: true, hints: [] };
 	}
@@ -165,7 +178,51 @@ function checkPractice( code, check ) {
 		hints.push( 'Filters should return a value.' );
 	}
 
-	return { ok: hints.length === 0, hints };
+	// must: every rule has to match; must_not: none may match.
+	( check.must || [] ).forEach( ( rule ) => {
+		if ( ! ruleMatches( code, rule ) ) {
+			hints.push( rule.hint || `Use ${ rule.text || rule.regex }.` );
+		}
+	} );
+	( check.must_not || [] ).forEach( ( rule ) => {
+		if ( ruleMatches( code, rule ) ) {
+			hints.push( rule.hint || `Avoid ${ rule.text || rule.regex }.` );
+		}
+	} );
+
+	return { ok: hints.length === 0, hints, message: check.success || '' };
+}
+
+/**
+ * Rule { text } — plain substring (comments ignored); { regex } — RegExp source.
+ * { raw: true } — match comments too (plugin headers live in a docblock).
+ *
+ * @param {string} code Editor code.
+ * @param {Object} rule Check rule.
+ * @return {boolean}
+ */
+export function ruleMatches( code, rule ) {
+	const source = rule?.raw ? String( code ) : stripComments( code );
+	if ( rule?.regex ) {
+		try {
+			return new RegExp( rule.regex, 'm' ).test( source );
+		} catch {
+			return false;
+		}
+	}
+	return rule?.text ? source.includes( rule.text ) : false;
+}
+
+/**
+ * Drop PHP/JS comments so "// get_post_meta()" does not count as code.
+ *
+ * @param {string} code Editor code.
+ * @return {string}
+ */
+export function stripComments( code ) {
+	return String( code )
+		.replace( /\/\*[\s\S]*?\*\//g, ( m ) => m.replace( /[^\n]/g, '' ) )
+		.replace( /(^|[^:'"\\])(?:\/\/|#(?!\[)).*$/gm, '$1' );
 }
 
 function metaChips( meta ) {
@@ -443,6 +500,212 @@ function clearFeedback( root ) {
 	el.classList.remove( 'is-ok', 'is-hint' );
 }
 
+const PHP_CONSTRUCTS = new Set( [
+	'if', 'elseif', 'for', 'foreach', 'while', 'switch', 'match', 'return', 'function', 'fn',
+	'array', 'list', 'isset', 'empty', 'unset', 'echo', 'print', 'exit', 'die', 'catch',
+	'include', 'include_once', 'require', 'require_once', 'declare', 'use',
+] );
+
+function levenshtein( a, b ) {
+	const row = Array.from( { length: b.length + 1 }, ( _, i ) => i );
+	for ( let i = 1; i <= a.length; i++ ) {
+		let prev = row[ 0 ];
+		row[ 0 ] = i;
+		for ( let j = 1; j <= b.length; j++ ) {
+			const tmp = row[ j ];
+			row[ j ] = Math.min(
+				row[ j ] + 1,
+				row[ j - 1 ] + 1,
+				prev + ( a[ i - 1 ] === b[ j - 1 ] ? 0 : 1 )
+			);
+			prev = tmp;
+		}
+	}
+	return row[ b.length ];
+}
+
+/**
+ * Simulated run (no PHP is executed): a fixed scenario per task.
+ * 1. A call that looks like a typo of a task function → PHP fatal "undefined function".
+ * 2. Failed check rules → one line each (rule.output or rule.hint).
+ * 3. Otherwise → task.run.output.
+ *
+ * @param {string} code Editor code.
+ * @param {Object} task Wizard (task) payload.
+ * @return {{ status: 'fatal'|'warn'|'ok', lines: string[] }}
+ */
+export function simulateRun( code, task ) {
+	const practice = ( task?.steps || [] ).find( ( step ) => step.kind === 'practice' );
+	const check = practice?.check || {};
+	const run = task?.run || {};
+	const file = task?.file || 'functions.php';
+
+	const known = new Set( run.functions || [] );
+	if ( check.function ) {
+		known.add( check.function );
+	}
+	( check.must || [] ).forEach( ( rule ) => {
+		const m = /^([A-Za-z_]\w*)\s*\($/.exec( rule.text || '' );
+		if ( m ) {
+			known.add( m[ 1 ] );
+		}
+	} );
+
+	const source = stripComments( code );
+	const callRe = /(^|[^>\w$:\\])([A-Za-z_]\w*)\s*\(/g;
+	let match;
+	while ( ( match = callRe.exec( source ) ) ) {
+		const name = match[ 2 ];
+		const before = source.slice( 0, match.index + match[ 1 ].length );
+		if (
+			known.has( name ) ||
+			PHP_CONSTRUCTS.has( name.toLowerCase() ) ||
+			/\b(function|new)\s+$/i.test( before ) ||
+			name.length < 4
+		) {
+			continue;
+		}
+		let best = '';
+		let bestDistance = 3;
+		known.forEach( ( fn ) => {
+			const d = levenshtein( name.toLowerCase(), fn.toLowerCase() );
+			if ( d > 0 && d < bestDistance ) {
+				best = fn;
+				bestDistance = d;
+			}
+		} );
+		if ( best ) {
+			const line = before.split( '\n' ).length;
+			return {
+				status: 'fatal',
+				lines: [
+					`PHP Fatal error:  Uncaught Error: Call to undefined function ${ name }() in ${ file }:${ line }`,
+					labels().didYouMean.replace( '%s', best ),
+				],
+			};
+		}
+	}
+
+	const issues = [];
+	( check.must || [] ).forEach( ( rule ) => {
+		if ( ! ruleMatches( code, rule ) ) {
+			issues.push( rule.output || rule.hint || `Missing: ${ rule.text || rule.regex }` );
+		}
+	} );
+	( check.must_not || [] ).forEach( ( rule ) => {
+		if ( ruleMatches( code, rule ) ) {
+			issues.push( rule.output || rule.hint || `Avoid: ${ rule.text || rule.regex }` );
+		}
+	} );
+	if ( issues.length ) {
+		return { status: 'warn', lines: issues.map( ( text ) => `✗ ${ text }` ) };
+	}
+
+	return {
+		status: 'ok',
+		lines: String( run.output || labels().runOk ).split( '\n' ),
+	};
+}
+
+/**
+ * Titlebar button that collapses the Explorer column (one file — little use, eats width).
+ * Practice mode starts collapsed (class set server-side).
+ *
+ * @param {HTMLElement} root IDE root.
+ */
+export function initExplorerToggle( root ) {
+	const titlebar = root?.querySelector( '.forwp-ac-ide__titlebar' );
+	if ( ! titlebar || titlebar.querySelector( '[data-ide-explorer-toggle]' ) ) {
+		return;
+	}
+
+	const label = labels().explorer || 'Explorer';
+	const btn = document.createElement( 'button' );
+	btn.type = 'button';
+	btn.className = 'forwp-ac-terminal__display-btn forwp-ac-ide__explorer-toggle';
+	btn.setAttribute( 'data-ide-explorer-toggle', '' );
+	btn.setAttribute( 'aria-label', label );
+	btn.title = label;
+	// Lucide "panel-left".
+	btn.innerHTML =
+		'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>';
+
+	const sync = () => {
+		btn.setAttribute(
+			'aria-pressed',
+			root.classList.contains( 'forwp-ac-ide--explorer-collapsed' ) ? 'false' : 'true'
+		);
+	};
+	btn.addEventListener( 'click', () => {
+		root.classList.toggle( 'forwp-ac-ide--explorer-collapsed' );
+		sync();
+	} );
+	sync();
+
+	const title = titlebar.querySelector( '.forwp-ac-ide__title' );
+	titlebar.insertBefore( btn, title || null );
+}
+
+/**
+ * Wide / compact toggle for hosts that let the IDE grow past their column
+ * (host element with class "forwp-ac-wide-host"; it owns the widths in CSS).
+ * Compact = host gets "is-compact"; the choice is remembered per browser.
+ *
+ * @param {HTMLElement} root IDE root.
+ */
+export function initWideToggle( root ) {
+	const host = root?.closest( '.forwp-ac-wide-host' );
+	const titlebar = root?.querySelector( '.forwp-ac-ide__titlebar' );
+	if ( ! host || ! titlebar || titlebar.querySelector( '[data-ide-wide-toggle]' ) ) {
+		return;
+	}
+
+	const KEY = 'forwp-ac-ide-compact';
+	try {
+		if ( window.localStorage.getItem( KEY ) === '1' ) {
+			host.classList.add( 'is-compact' );
+		}
+	} catch {
+		// Storage blocked: start wide.
+	}
+
+	// Lucide "minimize-2" / "maximize-2".
+	const icons = {
+		minimize:
+			'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>',
+		maximize:
+			'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>',
+	};
+
+	const btn = document.createElement( 'button' );
+	btn.type = 'button';
+	btn.className = 'forwp-ac-terminal__display-btn forwp-ac-ide__wide-toggle';
+	btn.setAttribute( 'data-ide-wide-toggle', '' );
+
+	const sync = () => {
+		const compact = host.classList.contains( 'is-compact' );
+		const label = compact
+			? labels().wide || 'Wide layout'
+			: labels().compact || 'Fit to column';
+		btn.innerHTML = compact ? icons.maximize : icons.minimize;
+		btn.setAttribute( 'aria-label', label );
+		btn.title = label;
+	};
+
+	btn.addEventListener( 'click', () => {
+		const compact = host.classList.toggle( 'is-compact' );
+		try {
+			window.localStorage.setItem( KEY, compact ? '1' : '0' );
+		} catch {
+			// ignore
+		}
+		sync();
+	} );
+	sync();
+
+	titlebar.appendChild( btn );
+}
+
 export function initIde( root, data ) {
 	const wizards = asWizards( data );
 	if ( ! root || ! wizards.length ) {
@@ -467,6 +730,9 @@ export function initIde( root, data ) {
 	const fileBtn = root.querySelector( '.forwp-ac-ide__file' );
 	const tabEl = root.querySelector( '.forwp-ac-ide__tab' );
 	const highlight = initIdeHighlight( root, textarea );
+	const practiceMode = ( root.dataset.tourMode || '' ) === 'practice';
+	const runBtn = root.querySelector( '[data-ide-run]' );
+	const outputEl = root.querySelector( '.forwp-ac-ide__output' );
 
 	const ctx = {
 		wizards,
@@ -514,10 +780,13 @@ export function initIde( root, data ) {
 			ctx.wizardIndex,
 			ctx.wizards.length,
 			current,
-			total
+			total,
+			practiceMode
 		);
 
-		if ( kickerEl ) {
+		if ( kickerEl && practiceMode ) {
+			kickerEl.textContent = labels().practice;
+		} else if ( kickerEl ) {
 			if ( ctx.wizards.length > 1 ) {
 				kickerEl.textContent =
 					( root.dataset.tourMode || '' ) === 'custom'
@@ -528,9 +797,10 @@ export function initIde( root, data ) {
 			}
 		}
 		if ( titleEl ) {
-			titleEl.textContent = `${ wizard.file || 'functions.php' } — ${
-				wizard.slug || wizard.name
-			}`;
+			const name = wizard.slug || wizard.name || '';
+			titleEl.textContent = name
+				? `${ wizard.file || 'functions.php' } — ${ name }`
+				: wizard.file || 'functions.php';
 		}
 		if ( fileBtn ) {
 			fileBtn.textContent = wizard.file || 'functions.php';
@@ -560,7 +830,9 @@ export function initIde( root, data ) {
 				nextBtn.textContent = labels().done;
 				nextBtn.disabled = true;
 			} else if ( lastStep && ! lastWizard ) {
-				nextBtn.textContent = labels().nextHook;
+				nextBtn.textContent = practiceMode
+					? labels().nextTask
+					: labels().nextHook;
 				nextBtn.disabled = false;
 			} else {
 				nextBtn.textContent = labels().next;
@@ -574,6 +846,10 @@ export function initIde( root, data ) {
 		}
 
 		clearFeedback( root );
+		if ( outputEl && outputEl.dataset.wizard !== String( ctx.wizardIndex ) ) {
+			outputEl.hidden = true;
+			outputEl.innerHTML = '';
+		}
 		root.classList.toggle( 'forwp-ac-ide--practice', step.kind === 'practice' );
 		root.classList.toggle( 'forwp-ac-ide--quiz', step.kind === 'quiz' );
 	}
@@ -614,7 +890,25 @@ export function initIde( root, data ) {
 	const onCheck = () => {
 		const step = currentStep( ctx );
 		const result = checkPractice( textarea?.value || '', step?.check );
-		showFeedback( root, result.ok, result.hints );
+		showFeedback( root, result.ok, result.hints, result.message );
+	};
+
+	const onRun = () => {
+		if ( ! outputEl ) {
+			return;
+		}
+		const result = simulateRun( textarea?.value || '', currentWizard( ctx ) );
+		outputEl.className = `forwp-ac-ide__output is-${ result.status }`;
+		outputEl.dataset.wizard = String( ctx.wizardIndex );
+		outputEl.innerHTML =
+			`<div class="forwp-ac-ide__output-cmd">$ php ${ escapeHtml(
+				currentWizard( ctx )?.file || 'functions.php'
+			) }</div>` +
+			result.lines
+				.map( ( line ) => `<div>${ escapeHtml( line ) }</div>` )
+				.join( '' ) +
+			`<div class="forwp-ac-ide__output-note">${ escapeHtml( labels().runNote ) }</div>`;
+		outputEl.hidden = false;
 	};
 
 	const onInput = () => {
@@ -648,6 +942,7 @@ export function initIde( root, data ) {
 	backBtn?.addEventListener( 'click', onBack );
 	nextBtn?.addEventListener( 'click', onNext );
 	checkBtn?.addEventListener( 'click', onCheck );
+	runBtn?.addEventListener( 'click', onRun );
 	textarea?.addEventListener( 'input', onInput );
 	textarea?.addEventListener( 'scroll', onScroll );
 	textarea?.addEventListener( 'keydown', onKeydown );
@@ -657,11 +952,14 @@ export function initIde( root, data ) {
 	root.classList.remove( 'forwp-ac-ide--booting' );
 	initTerminalDisplay( root );
 	initIdeResize( root );
+	initExplorerToggle( root );
+	initWideToggle( root );
 
 	root._forwpIdeCleanup = () => {
 		backBtn?.removeEventListener( 'click', onBack );
 		nextBtn?.removeEventListener( 'click', onNext );
 		checkBtn?.removeEventListener( 'click', onCheck );
+		runBtn?.removeEventListener( 'click', onRun );
 		textarea?.removeEventListener( 'input', onInput );
 		textarea?.removeEventListener( 'scroll', onScroll );
 		textarea?.removeEventListener( 'keydown', onKeydown );
@@ -683,6 +981,8 @@ export function bootIdeRoot( root ) {
 	}
 	initTerminalDisplay( root );
 	initIdeResize( root );
+	initExplorerToggle( root );
+	initWideToggle( root );
 
 	fetchWizard( getRestUrl( root ) )
 		.then( ( payload ) => {

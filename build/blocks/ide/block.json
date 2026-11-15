@@ -44,6 +44,10 @@
     "selectedHooks": {
       "type": "array",
       "default": []
+    },
+    "practice": {
+      "type": "string",
+      "default": ""
     }
   },
   "textdomain": "4wp-advanced-code",

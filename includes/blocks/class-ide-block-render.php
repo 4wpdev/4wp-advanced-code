@@ -26,7 +26,12 @@ class Ide_Block_Render {
 	public static function render( array $attributes, string $content, \WP_Block $block ): string {
 		unset( $content, $block );
 
-		$type = Ide_Catalog::sanitize_type( isset( $attributes['hookType'] ) ? (string) $attributes['hookType'] : 'action' );
+		$practice = Ide_Rest::sanitize_profile( isset( $attributes['practice'] ) ? (string) $attributes['practice'] : '' );
+		if ( '' !== $practice ) {
+			return self::render_practice( $practice );
+		}
+
+		$type =Ide_Catalog::sanitize_type( isset( $attributes['hookType'] ) ? (string) $attributes['hookType'] : 'action' );
 		$slug = Ide_Catalog::sanitize_slug( isset( $attributes['hookSlug'] ) ? (string) $attributes['hookSlug'] : 'wp_head' );
 		if ( '' === $slug ) {
 			$slug = 'wp_head';
@@ -167,6 +172,92 @@ class Ide_Block_Render {
 					<div class="forwp-ac-ide__statusbar">
 						<span data-ide-status-lang>PHP</span>
 						<span data-ide-status-step><?php echo esc_html( $status_progress ); ?></span>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Lesson practice: tasks come from the forwp_ac_ide_practice_data filter (REST),
+	 * so the shell boots empty and view.js fills it.
+	 *
+	 * @param string $profile Sanitized practice profile.
+	 */
+	private static function render_practice( string $profile ): string {
+		$config_json = wp_json_encode(
+			array(
+				'restUrl'  => Ide_Rest::get_practice_rest_url( $profile ),
+				'tourMode' => 'practice',
+			),
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		);
+
+		ob_start();
+		?>
+		<div class="wp-block-forwp-advanced-code-ide">
+			<div
+				class="forwp-ac-ide forwp-ac-ide--booting forwp-ac-ide--explorer-collapsed"
+				data-forwp-config="<?php echo esc_attr( (string) $config_json ); ?>"
+				data-tour-mode="practice"
+				data-enable-fullview="1"
+			>
+				<div class="forwp-ac-ide__shell">
+					<div class="forwp-ac-ide__titlebar">
+						<span class="forwp-ac-ide__dot forwp-ac-ide__dot--red"></span>
+						<span class="forwp-ac-ide__dot forwp-ac-ide__dot--yellow"></span>
+						<span class="forwp-ac-ide__dot forwp-ac-ide__dot--green"></span>
+						<span class="forwp-ac-ide__title"></span>
+					</div>
+					<div class="forwp-ac-ide__layout">
+						<aside class="forwp-ac-ide__explorer">
+							<div class="forwp-ac-ide__explorer-label"><?php esc_html_e( 'Explorer', '4wp-advanced-code' ); ?></div>
+							<button type="button" class="forwp-ac-ide__file is-active" tabindex="-1"></button>
+						</aside>
+						<div class="forwp-ac-ide__main">
+							<div class="forwp-ac-ide__tabs">
+								<span class="forwp-ac-ide__tab is-active"></span>
+							</div>
+							<div class="forwp-ac-ide__editor">
+								<div class="forwp-ac-ide__gutter" aria-hidden="true"></div>
+								<div class="forwp-ac-ide__code-wrap">
+									<pre class="forwp-ac-ide__highlight" aria-hidden="true"><code class="language-php"></code></pre>
+									<textarea
+										class="forwp-ac-ide__code"
+										spellcheck="false"
+										autocomplete="off"
+										autocorrect="off"
+										autocapitalize="off"
+										aria-label="<?php esc_attr_e( 'Practice editor', '4wp-advanced-code' ); ?>"
+									></textarea>
+								</div>
+							</div>
+							<div class="forwp-ac-ide__run">
+								<button type="button" class="forwp-ac-ide__btn forwp-ac-ide__btn--run" data-ide-run>
+									<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+									<?php esc_html_e( 'Run', '4wp-advanced-code' ); ?>
+								</button>
+							</div>
+							<div class="forwp-ac-ide__output" aria-live="polite" hidden></div>
+						</div>
+						<aside class="forwp-ac-ide__tour" aria-live="polite">
+							<div class="forwp-ac-ide__tour-kicker"><?php esc_html_e( 'Practice', '4wp-advanced-code' ); ?></div>
+							<div class="forwp-ac-ide__tour-progress"></div>
+							<h3 class="forwp-ac-ide__tour-title"></h3>
+							<div class="forwp-ac-ide__tour-body"></div>
+							<div class="forwp-ac-ide__tour-feedback" hidden></div>
+							<div class="forwp-ac-ide__tour-actions">
+								<button type="button" class="forwp-ac-ide__btn forwp-ac-ide__btn--ghost" data-ide-back disabled><?php esc_html_e( 'Back', '4wp-advanced-code' ); ?></button>
+								<button type="button" class="forwp-ac-ide__btn" data-ide-check hidden><?php esc_html_e( 'Check', '4wp-advanced-code' ); ?></button>
+								<button type="button" class="forwp-ac-ide__btn forwp-ac-ide__btn--primary" data-ide-next><?php esc_html_e( 'Next', '4wp-advanced-code' ); ?></button>
+							</div>
+						</aside>
+					</div>
+					<div class="forwp-ac-ide__statusbar">
+						<span data-ide-status-lang>PHP</span>
+						<span data-ide-status-step></span>
 					</div>
 				</div>
 			</div>
