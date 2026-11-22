@@ -53,7 +53,9 @@ async function getMermaid() {
 /**
  * With htmlLabels off Mermaid parses labels as Markdown and drops anything
  * that is not a paragraph, so "1. Step" (a list) renders as an empty box.
- * Swap the space after a leading list marker for a no-break space.
+ * Put a zero-width space right after a leading list marker: it breaks the
+ * list syntax but stays invisible. A no-break space is not used because the
+ * saved SVG serializes it as a literal "&nbsp;" in the label.
  *
  * @param {string} source Mermaid source.
  * @return {string}
@@ -61,7 +63,7 @@ async function getMermaid() {
 export function protectLabels( source ) {
 	return source.replace(
 		/(["[({|>]|\[\/|\(\[|\[\[|\(\(|\{\{)(["\s]*)(\d+[.)]|[-*+])[ \t]+/g,
-		'$1$2$3 '
+		'$1$2$3\u200B '
 	);
 }
 
