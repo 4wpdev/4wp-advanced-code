@@ -430,6 +430,17 @@ class Settings {
 				'code'    => "flowchart TD\n    %% steps: A,B,C\n    A[Start] --> B{Go?}\n    B -->|Yes| C[Done]",
 				'enabled' => Modules::is_diagrams_enabled(),
 			),
+			'graphql'  => array(
+				'title'   => __( 'GraphQL Terminal', '4wp-advanced-code' ),
+				'lead'    => __( 'Write WPGraphQL queries in the browser: variables, docs explorer, JSON response and real validation errors. Works on any host, no WPGraphQL plugin.', '4wp-advanced-code' ),
+				'steps'   => array(
+					__( 'Insert → 4WP GraphQL Terminal.', '4wp-advanced-code' ),
+					__( 'Choose a profile: a free playground or a step-by-step challenge.', '4wp-advanced-code' ),
+					__( 'Learners press Run (Ctrl/Cmd + Enter); queries run against a training schema with sample data.', '4wp-advanced-code' ),
+				),
+				'code'    => "query {\n  posts(first: 3) {\n    nodes { title uri }\n  }\n}",
+				'enabled' => Modules::is_graphql_enabled(),
+			),
 		);
 	}
 

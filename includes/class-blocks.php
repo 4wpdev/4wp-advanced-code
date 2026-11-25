@@ -19,6 +19,7 @@ class Blocks {
 	public static function init(): void {
 		add_action( 'init', array( self::class, 'register_blocks' ), 20 );
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'localize_diagram_editor' ) );
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'localize_graphql_editor' ) );
 	}
 
 	/**
@@ -42,6 +43,33 @@ class Blocks {
 			'window.forwpAdvancedCodeDiagram = ' . wp_json_encode(
 				array(
 					'pluginTheme' => get_option( 'forwp_advanced_code_theme', 'light' ),
+				)
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * Pass the GraphQL profile list to the block editor.
+	 */
+	public static function localize_graphql_editor(): void {
+		if ( ! Modules::is_graphql_enabled() ) {
+			return;
+		}
+
+		$handle = function_exists( 'generate_block_asset_handle' )
+			? generate_block_asset_handle( 'forwp-advanced-code/graphql', 'editorScript' )
+			: 'forwp-advanced-code-graphql-editor-script';
+
+		if ( ! wp_script_is( $handle, 'registered' ) && ! wp_script_is( $handle, 'enqueued' ) ) {
+			return;
+		}
+
+		wp_add_inline_script(
+			$handle,
+			'window.forwpAdvancedCodeGraphql = ' . wp_json_encode(
+				array(
+					'profiles' => Graphql_Profiles::list_profiles(),
 				)
 			) . ';',
 			'before'
@@ -83,6 +111,10 @@ class Blocks {
 
 			if ( 'diagram' === $block_name ) {
 				$args['render_callback'] = array( Blocks\Diagram_Block_Render::class, 'render' );
+			}
+
+			if ( 'graphql' === $block_name ) {
+				$args['render_callback'] = array( Blocks\Graphql_Block_Render::class, 'render' );
 			}
 
 			register_block_type( $block_folder, $args );

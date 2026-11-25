@@ -1,0 +1,423 @@
+"""
+Training subset of the WPGraphQL schema (names and shapes follow WPGraphQL).
+Runs in the browser on sample data — not connected to this site.
+"""
+schema {
+  query: RootQuery
+  mutation: RootMutation
+}
+
+"An object with a globally unique ID"
+interface Node {
+  "The globally unique ID for the object"
+  id: ID!
+}
+
+"Format of post fields"
+enum PostObjectFieldFormatEnum {
+  "Value from the database"
+  RAW
+  "Value after the_content / the_title filters"
+  RENDERED
+}
+
+enum PostIdType {
+  DATABASE_ID
+  ID
+  SLUG
+  URI
+}
+
+enum PageIdType {
+  DATABASE_ID
+  ID
+  URI
+}
+
+enum UserNodeIdTypeEnum {
+  DATABASE_ID
+  ID
+  SLUG
+  URI
+  USERNAME
+}
+
+enum CategoryIdType {
+  DATABASE_ID
+  ID
+  NAME
+  SLUG
+  URI
+}
+
+enum TagIdType {
+  DATABASE_ID
+  ID
+  NAME
+  SLUG
+  URI
+}
+
+enum MediaItemIdType {
+  DATABASE_ID
+  ID
+  SLUG
+  SOURCE_URL
+  URI
+}
+
+enum PostStatusEnum {
+  DRAFT
+  FUTURE
+  PENDING
+  PRIVATE
+  PUBLISH
+  TRASH
+}
+
+enum OrderEnum {
+  ASC
+  DESC
+}
+
+enum PostObjectsConnectionOrderbyEnum {
+  DATE
+  MODIFIED
+  TITLE
+  SLUG
+}
+
+enum MediaItemSizeEnum {
+  THUMBNAIL
+  MEDIUM
+  LARGE
+}
+
+input PostObjectsConnectionOrderbyInput {
+  field: PostObjectsConnectionOrderbyEnum!
+  order: OrderEnum!
+}
+
+"Pagination info for a connection"
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+"Site settings (Settings → General)"
+type GeneralSettings {
+  title: String
+  description: String
+  url: String
+  language: String
+  timezone: String
+}
+
+"A WordPress post"
+type Post implements Node {
+  id: ID!
+  databaseId: Int!
+  title(format: PostObjectFieldFormatEnum): String
+  slug: String
+  uri: String
+  link: String
+  date: String
+  modified: String
+  status: String
+  excerpt(format: PostObjectFieldFormatEnum): String
+  content(format: PostObjectFieldFormatEnum): String
+  commentCount: Int
+  author: NodeWithAuthorToUserConnectionEdge
+  featuredImage: NodeWithFeaturedImageToMediaItemConnectionEdge
+  categories(first: Int, last: Int, after: String, before: String): PostToCategoryConnection
+  tags(first: Int, last: Int, after: String, before: String): PostToTagConnection
+}
+
+"A WordPress page"
+type Page implements Node {
+  id: ID!
+  databaseId: Int!
+  title(format: PostObjectFieldFormatEnum): String
+  slug: String
+  uri: String
+  link: String
+  date: String
+  modified: String
+  status: String
+  content(format: PostObjectFieldFormatEnum): String
+  author: NodeWithAuthorToUserConnectionEdge
+  featuredImage: NodeWithFeaturedImageToMediaItemConnectionEdge
+}
+
+"A WordPress user"
+type User implements Node {
+  id: ID!
+  databaseId: Int!
+  name: String
+  slug: String
+  username: String
+  uri: String
+  description: String
+  "Private: null for public requests"
+  email: String
+  posts(first: Int, last: Int, after: String, before: String): UserToPostConnection
+}
+
+"A category term"
+type Category implements Node {
+  id: ID!
+  databaseId: Int!
+  name: String
+  slug: String
+  uri: String
+  description: String
+  count: Int
+  posts(first: Int, last: Int, after: String, before: String): CategoryToPostConnection
+}
+
+"A tag term"
+type Tag implements Node {
+  id: ID!
+  databaseId: Int!
+  name: String
+  slug: String
+  uri: String
+  count: Int
+  posts(first: Int, last: Int, after: String, before: String): TagToPostConnection
+}
+
+"A file in the Media Library"
+type MediaItem implements Node {
+  id: ID!
+  databaseId: Int!
+  title: String
+  slug: String
+  uri: String
+  altText: String
+  mimeType: String
+  sourceUrl(size: MediaItemSizeEnum): String
+  mediaItemUrl: String
+}
+
+type NodeWithAuthorToUserConnectionEdge {
+  node: User!
+}
+
+type NodeWithFeaturedImageToMediaItemConnectionEdge {
+  node: MediaItem!
+}
+
+type RootQueryToPostConnection {
+  nodes: [Post!]!
+  edges: [RootQueryToPostConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToPostConnectionEdge {
+  cursor: String
+  node: Post!
+}
+
+type RootQueryToPageConnection {
+  nodes: [Page!]!
+  edges: [RootQueryToPageConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToPageConnectionEdge {
+  cursor: String
+  node: Page!
+}
+
+type RootQueryToUserConnection {
+  nodes: [User!]!
+  edges: [RootQueryToUserConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToUserConnectionEdge {
+  cursor: String
+  node: User!
+}
+
+type RootQueryToCategoryConnection {
+  nodes: [Category!]!
+  edges: [RootQueryToCategoryConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToCategoryConnectionEdge {
+  cursor: String
+  node: Category!
+}
+
+type RootQueryToTagConnection {
+  nodes: [Tag!]!
+  edges: [RootQueryToTagConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToTagConnectionEdge {
+  cursor: String
+  node: Tag!
+}
+
+type RootQueryToMediaItemConnection {
+  nodes: [MediaItem!]!
+  edges: [RootQueryToMediaItemConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type RootQueryToMediaItemConnectionEdge {
+  cursor: String
+  node: MediaItem!
+}
+
+type PostToCategoryConnection {
+  nodes: [Category!]!
+  edges: [PostToCategoryConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type PostToCategoryConnectionEdge {
+  cursor: String
+  node: Category!
+}
+
+type PostToTagConnection {
+  nodes: [Tag!]!
+  edges: [PostToTagConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type PostToTagConnectionEdge {
+  cursor: String
+  node: Tag!
+}
+
+type UserToPostConnection {
+  nodes: [Post!]!
+  edges: [UserToPostConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type UserToPostConnectionEdge {
+  cursor: String
+  node: Post!
+}
+
+type CategoryToPostConnection {
+  nodes: [Post!]!
+  edges: [CategoryToPostConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type CategoryToPostConnectionEdge {
+  cursor: String
+  node: Post!
+}
+
+type TagToPostConnection {
+  nodes: [Post!]!
+  edges: [TagToPostConnectionEdge!]!
+  pageInfo: PageInfo!
+}
+type TagToPostConnectionEdge {
+  cursor: String
+  node: Post!
+}
+
+input RootQueryToPostConnectionWhereArgs {
+  "Search in title and content"
+  search: String
+  "Category slug"
+  categoryName: String
+  categoryId: Int
+  "Tag slug"
+  tag: String
+  "Author database ID"
+  author: Int
+  "Author slug"
+  authorName: String
+  "Requires authentication for anything except PUBLISH"
+  status: PostStatusEnum
+  orderby: [PostObjectsConnectionOrderbyInput]
+}
+
+input RootQueryToPageConnectionWhereArgs {
+  search: String
+  status: PostStatusEnum
+  orderby: [PostObjectsConnectionOrderbyInput]
+}
+
+input RootQueryToUserConnectionWhereArgs {
+  search: String
+}
+
+input RootQueryToTermConnectionWhereArgs {
+  search: String
+  "Hide terms with no posts"
+  hideEmpty: Boolean
+}
+
+"Root query"
+type RootQuery {
+  "Site settings"
+  generalSettings: GeneralSettings
+  "The current user (null for public requests)"
+  viewer: User
+  "Fetch any object by its global ID"
+  node(id: ID): Node
+  posts(first: Int, last: Int, after: String, before: String, where: RootQueryToPostConnectionWhereArgs): RootQueryToPostConnection
+  post(id: ID!, idType: PostIdType): Post
+  pages(first: Int, last: Int, after: String, before: String, where: RootQueryToPageConnectionWhereArgs): RootQueryToPageConnection
+  page(id: ID!, idType: PageIdType): Page
+  users(first: Int, last: Int, after: String, before: String, where: RootQueryToUserConnectionWhereArgs): RootQueryToUserConnection
+  user(id: ID!, idType: UserNodeIdTypeEnum): User
+  categories(first: Int, last: Int, after: String, before: String, where: RootQueryToTermConnectionWhereArgs): RootQueryToCategoryConnection
+  category(id: ID!, idType: CategoryIdType): Category
+  tags(first: Int, last: Int, after: String, before: String, where: RootQueryToTermConnectionWhereArgs): RootQueryToTagConnection
+  tag(id: ID!, idType: TagIdType): Tag
+  mediaItems(first: Int, last: Int, after: String, before: String): RootQueryToMediaItemConnection
+  mediaItem(id: ID!, idType: MediaItemIdType): MediaItem
+}
+
+input CreatePostInput {
+  clientMutationId: String
+  title: String
+  content: String
+  excerpt: String
+  slug: String
+  status: PostStatusEnum
+}
+
+type CreatePostPayload {
+  clientMutationId: String
+  post: Post
+}
+
+input UpdatePostInput {
+  clientMutationId: String
+  id: ID!
+  title: String
+  content: String
+  excerpt: String
+  slug: String
+  status: PostStatusEnum
+}
+
+type UpdatePostPayload {
+  clientMutationId: String
+  post: Post
+}
+
+input DeletePostInput {
+  clientMutationId: String
+  id: ID!
+  forceDelete: Boolean
+}
+
+type DeletePostPayload {
+  clientMutationId: String
+  deletedId: ID
+  post: Post
+}
+
+"Root mutation (changes live in this browser tab only)"
+type RootMutation {
+  createPost(input: CreatePostInput!): CreatePostPayload
+  updatePost(input: UpdatePostInput!): UpdatePostPayload
+  deletePost(input: DeletePostInput!): DeletePostPayload
+}

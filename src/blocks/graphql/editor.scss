@@ -1,0 +1,24 @@
+.forwp-ac-gql-editor__shell {
+	background: var(--gql-bg, #1e1e1e);
+	border: 1px solid var(--gql-border, #3c3c3c);
+	border-radius: 8px;
+	color: var(--gql-text, #ccc);
+	font-family: "SF Mono", Menlo, Consolas, monospace;
+	font-size: 13px;
+	overflow: hidden;
+}
+
+.forwp-ac-gql-editor__titlebar span:last-child {
+	color: #858585;
+	margin-left: 8px;
+}
+
+.forwp-ac-gql-editor__body {
+	padding: 16px;
+
+	strong { color: #e535ab; }
+
+	p { margin: 8px 0 0; }
+}
+
+.forwp-ac-gql-editor__muted { color: #858585; }

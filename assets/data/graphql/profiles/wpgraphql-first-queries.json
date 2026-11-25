@@ -1,0 +1,168 @@
+{
+  "type": "challenge",
+  "title": "WPGraphQL: First Queries",
+  "description": "Eight short steps from your first query to variables, fragments, pagination and a protected mutation.",
+  "schema": "wpgraphql-training",
+  "endpoint": "/graphql",
+  "related_page": "https://4wp.dev/wpgraphql/",
+  "auth": false,
+  "steps": [
+    {
+      "id": 1,
+      "title": "Ask for site settings",
+      "hint": "Query the site title and URL from generalSettings.",
+      "body": "In GraphQL you list the fields you want. The response has exactly that shape.",
+      "starter": "query {\n  \n}",
+      "check": {
+        "must": [
+          { "field": "generalSettings.title", "hint": "Add generalSettings { title }." },
+          { "field": "generalSettings.url", "hint": "Add url inside generalSettings." }
+        ]
+      },
+      "feedback_correct": "One request, two fields, nothing extra. That is the core idea of GraphQL.",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  generalSettings {\n    title\n    url\n  }\n}"
+    },
+    {
+      "id": 2,
+      "title": "List the latest posts",
+      "hint": "Get the title and date of the 3 latest posts.",
+      "body": "Lists in WPGraphQL are connections: posts(first: N) { nodes { … } }.",
+      "starter": "query {\n  posts {\n    \n  }\n}",
+      "check": {
+        "must": [
+          { "arg": "posts.first", "value": 3, "hint": "Limit the list with posts(first: 3)." },
+          { "field": "posts.nodes.title" },
+          { "field": "posts.nodes.date" }
+        ],
+        "must_not": [
+          { "field": "posts.nodes.content", "hint": "Do not ask for content — the list only needs title and date." }
+        ]
+      },
+      "feedback_correct": "Without first, WPGraphQL returns 10 items by default (max 100).",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  posts(first: 3) {\n    nodes {\n      title\n      date\n    }\n  }\n}"
+    },
+    {
+      "id": 3,
+      "title": "Read the error",
+      "hint": "Run this query as is and read the error. Then fix the typo and run again.",
+      "body": "The schema is checked before anything runs. Typos never reach the database.",
+      "starter": "query {\n  posts(first: 2) {\n    nodes {\n      titel\n    }\n  }\n}",
+      "check": {
+        "must": [
+          { "field": "posts.nodes.title", "hint": "Fix the typo: the field is title." }
+        ]
+      },
+      "feedback_wrong": "Look at the Response: Cannot query field \"titel\" on type \"Post\". Did you mean \"title\"?",
+      "feedback_correct": "Validation errors point to the line and column, and even suggest the right name.",
+      "reveal_after_attempts": 1,
+      "solution": "query {\n  posts(first: 2) {\n    nodes {\n      title\n    }\n  }\n}"
+    },
+    {
+      "id": 4,
+      "title": "One post by slug",
+      "hint": "Get the post with the slug \"hello-headless\": its title and content.",
+      "body": "Single objects take id and idType. idType can be DATABASE_ID, ID, SLUG or URI.",
+      "starter": "query {\n  post(id: \"\", idType: DATABASE_ID) {\n    title\n  }\n}",
+      "check": {
+        "must": [
+          { "arg": "post.id", "value": "hello-headless" },
+          { "arg": "post.idType", "value": "SLUG", "hint": "Use idType: SLUG." },
+          { "field": "post.title" },
+          { "field": "post.content" }
+        ]
+      },
+      "feedback_correct": "Try content(format: RAW) to see the value before the_content filters.",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  post(id: \"hello-headless\", idType: SLUG) {\n    title\n    content\n  }\n}"
+    },
+    {
+      "id": 5,
+      "title": "Related data in one request",
+      "hint": "For the 3 latest posts get the title, the author's name and the category names.",
+      "body": "author is an edge: author { node { name } }. categories is a connection: categories { nodes { name } }.",
+      "starter": "query {\n  posts(first: 3) {\n    nodes {\n      title\n    }\n  }\n}",
+      "check": {
+        "must": [
+          { "field": "posts.nodes.author.node.name", "hint": "Add author { node { name } }." },
+          { "field": "posts.nodes.categories.nodes.name", "hint": "Add categories { nodes { name } }." }
+        ]
+      },
+      "feedback_correct": "With REST this is three requests (posts, users, categories) or _embed. Here it is one.",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  posts(first: 3) {\n    nodes {\n      title\n      author {\n        node {\n          name\n        }\n      }\n      categories {\n        nodes {\n          name\n        }\n      }\n    }\n  }\n}"
+    },
+    {
+      "id": 6,
+      "title": "Variables",
+      "hint": "Rewrite the query with a $slug variable and pass \"cursor-pagination\" in Variables.",
+      "body": "Real apps never glue values into the query string. Declare query GetPost($slug: ID!) and use $slug.",
+      "starter": "query GetPost {\n  post(id: \"hello-headless\", idType: SLUG) {\n    title\n  }\n}",
+      "variables": {},
+      "check": {
+        "must": [
+          { "uses": "variable", "hint": "Declare the variable: query GetPost($slug: ID!)." },
+          { "regex": "id:\\s*\\$slug", "hint": "Pass it to the field: post(id: $slug, idType: SLUG)." },
+          { "data": "post.title", "value": "Cursor Pagination Explained", "hint": "Set Variables to { \"slug\": \"cursor-pagination\" }." }
+        ]
+      },
+      "feedback_correct": "Same query text, different variables — that is what makes caching and persisted queries possible.",
+      "reveal_after_attempts": 2,
+      "solution": "query GetPost($slug: ID!) {\n  post(id: $slug, idType: SLUG) {\n    title\n  }\n}",
+      "solution_variables": { "slug": "cursor-pagination" }
+    },
+    {
+      "id": 7,
+      "title": "Fragments and pagination",
+      "hint": "Move title and uri into a fragment PostCard on Post. Get 2 posts and pageInfo { hasNextPage endCursor }.",
+      "body": "A fragment is a reusable set of fields. pageInfo.endCursor goes into after: to load the next page.",
+      "starter": "query {\n  posts(first: 2) {\n    nodes {\n      title\n      uri\n    }\n  }\n}",
+      "check": {
+        "must": [
+          { "uses": "fragment", "hint": "Define fragment PostCard on Post { title uri } and spread it: ...PostCard." },
+          { "field": "posts.nodes.title" },
+          { "field": "posts.nodes.uri" },
+          { "field": "posts.pageInfo.hasNextPage" },
+          { "field": "posts.pageInfo.endCursor" }
+        ]
+      },
+      "feedback_correct": "Now copy endCursor into posts(first: 2, after: \"…\") and run again — that is cursor pagination.",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  posts(first: 2) {\n    pageInfo {\n      hasNextPage\n      endCursor\n    }\n    nodes {\n      ...PostCard\n    }\n  }\n}\n\nfragment PostCard on Post {\n  title\n  uri\n}"
+    },
+    {
+      "id": 8,
+      "title": "Mutations need auth",
+      "hint": "Run the mutation as a public request and read the error. Then switch to \"Logged in\" (top right) and run it again.",
+      "body": "Public requests can read published content only. Creating content needs an authenticated user (JWT, Application Passwords or cookies + nonce).",
+      "auth": false,
+      "starter": "mutation {\n  createPost(input: { title: \"My first GraphQL post\", status: PUBLISH }) {\n    post {\n      databaseId\n      title\n      status\n    }\n  }\n}",
+      "check": {
+        "must": [
+          { "operation": "mutation" },
+          { "data": "createPost.post.databaseId", "hint": "Switch to \"Logged in (simulated)\" in the title bar and run again." }
+        ]
+      },
+      "feedback_wrong": "The error is expected for a public request. Toggle auth and retry.",
+      "feedback_correct": "Now run posts(first: 1) { nodes { title } } — your post is on top. Changes live in this tab only.",
+      "reveal_after_attempts": 3,
+      "solution": "mutation {\n  createPost(input: { title: \"My first GraphQL post\", status: PUBLISH }) {\n    post {\n      databaseId\n      title\n      status\n    }\n  }\n}"
+    }
+  ],
+  "completion": {
+    "perfect": [
+      "You asked only for the fields you needed — the main reason to use GraphQL.",
+      "You used variables and fragments the way real frontends do.",
+      "You read validation errors instead of guessing."
+    ],
+    "optimize": [
+      "Use GET with persisted queries in production so page caches and CDNs can cache responses.",
+      "Keep first small on list pages and paginate with endCursor."
+    ],
+    "next": [
+      { "label": "WPGraphQL series on 4wp.dev", "url": "https://4wp.dev/wpgraphql/" },
+      "Open the playground and try where: { categoryName: \"graphql\" }."
+    ]
+  }
+}

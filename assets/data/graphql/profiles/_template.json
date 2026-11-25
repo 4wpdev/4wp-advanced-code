@@ -1,0 +1,40 @@
+{
+  "type": "challenge",
+  "title": "Profile title",
+  "description": "Shown in the editor and on the playground panel.",
+  "schema": "wpgraphql-training",
+  "endpoint": "/graphql",
+  "auth": false,
+  "starter": "query {\n  \n}",
+  "variables": {},
+  "steps": [
+    {
+      "id": 1,
+      "title": "Step title",
+      "hint": "What to do.",
+      "body": "Optional explanation.",
+      "auth": false,
+      "starter": "query {\n  \n}",
+      "variables": {},
+      "check": {
+        "must": [
+          { "field": "posts.nodes.title", "hint": "Shown when the rule fails." },
+          { "arg": "posts.first", "value": 5 },
+          { "uses": "fragment" },
+          { "operation": "query" },
+          { "data": "posts.nodes.0.title" },
+          { "error": "Cannot query field" },
+          { "regex": "posts\\s*\\(" },
+          { "text": "nodes" }
+        ],
+        "must_not": [ { "field": "posts.nodes.content" } ]
+      },
+      "feedback_wrong": "Shown on a wrong attempt.",
+      "feedback_correct": "Shown when the step is solved.",
+      "reveal_after_attempts": 2,
+      "solution": "query {\n  posts(first: 5) {\n    nodes { title }\n  }\n}",
+      "solution_variables": {}
+    }
+  ],
+  "completion": { "perfect": [], "optimize": [], "next": [] }
+}

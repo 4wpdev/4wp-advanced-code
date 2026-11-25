@@ -7,3 +7,14 @@ This plugin bundles Mermaid for diagram rendering in the block editor.
 - Pinned version: see FORWP_ADVANCED_CODE_MERMAID_VERSION in 4wp-advanced-code.php
 
 The Mermaid project is not affiliated with 4WP.
+
+GraphQL.js
+-----
+The GraphQL Terminal block bundles GraphQL.js (npm package "graphql", v16) into
+build/blocks/graphql/view.js to parse, validate and execute queries in the browser.
+
+- Project: https://github.com/graphql/graphql-js
+- License: MIT
+
+WPGraphQL is not bundled and not required. The training schema follows WPGraphQL
+type names; WPGraphQL and the GraphQL Foundation are not affiliated with 4WP.

@@ -1,0 +1,9 @@
+{
+  "title": "WPGraphQL Playground",
+  "description": "Free playground on a WPGraphQL training schema. Open Docs to explore types, press Run to see the response.",
+  "schema": "wpgraphql-training",
+  "endpoint": "/graphql",
+  "auth": false,
+  "starter": "# Welcome! Edit the query and press Run (Ctrl/Cmd + Enter).\nquery LatestPosts($first: Int) {\n  generalSettings {\n    title\n  }\n  posts(first: $first) {\n    nodes {\n      title\n      uri\n      author {\n        node {\n          name\n        }\n      }\n    }\n  }\n}\n",
+  "variables": { "first": 3 }
+}

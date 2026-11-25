@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin modules: Code Block, Terminal, IDE, Diagrams.
+ * Plugin modules: Code Block, Terminal, IDE, Diagrams, GraphQL.
  *
  * @package ForWP\AdvancedCode
  */
@@ -18,6 +18,7 @@ class Modules {
 	public const OPTION_TERMINAL = 'forwp_ac_module_terminal';
 	public const OPTION_IDE      = 'forwp_ac_module_ide';
 	public const OPTION_DIAGRAMS = 'forwp_ac_module_diagrams';
+	public const OPTION_GRAPHQL  = 'forwp_ac_module_graphql';
 
 	/**
 	 * Module metadata for Settings UI.
@@ -45,6 +46,11 @@ class Modules {
 				'option'      => self::OPTION_DIAGRAMS,
 				'label'       => __( 'Diagrams', '4wp-advanced-code' ),
 				'description' => __( 'Mermaid diagrams: live editor, inline SVG, PNG for SEO, optional step playback.', '4wp-advanced-code' ),
+			),
+			'graphql'  => array(
+				'option'      => self::OPTION_GRAPHQL,
+				'label'       => __( 'GraphQL Terminal', '4wp-advanced-code' ),
+				'description' => __( 'WPGraphQL-style query editor with variables, docs and step-by-step challenges. Runs in the browser on a training schema — no WPGraphQL plugin needed.', '4wp-advanced-code' ),
 			),
 		);
 	}
@@ -91,6 +97,15 @@ class Modules {
 	}
 
 	/**
+	 * Whether GraphQL Terminal module is active.
+	 */
+	public static function is_graphql_enabled(): bool {
+		$value = get_option( self::OPTION_GRAPHQL, null );
+
+		return null === $value ? true : (bool) $value;
+	}
+
+	/**
 	 * The Settings IDE checkbox used to be disabled, so saving the form stored 0.
 	 * Unlock once now that the block exists.
 	 */
@@ -116,6 +131,8 @@ class Modules {
 				return self::is_ide_enabled();
 			case 'diagram':
 				return self::is_diagrams_enabled();
+			case 'graphql':
+				return self::is_graphql_enabled();
 			default:
 				return true;
 		}

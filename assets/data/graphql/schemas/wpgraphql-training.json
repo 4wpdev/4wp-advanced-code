@@ -1,0 +1,47 @@
+{
+  "site": "https://training.4wp.dev",
+  "generalSettings": {
+    "title": "4WP Training Blog",
+    "description": "Sample data for the GraphQL Terminal",
+    "url": "https://training.4wp.dev",
+    "language": "en_US",
+    "timezone": "UTC"
+  },
+  "viewerId": 1,
+  "users": [
+    { "databaseId": 1, "name": "Ada Admin", "slug": "ada", "username": "ada", "email": "ada@example.com", "description": "Site owner. Writes about headless WordPress." },
+    { "databaseId": 2, "name": "Ben Builder", "slug": "ben", "username": "ben", "email": "ben@example.com", "description": "Plugin developer." },
+    { "databaseId": 3, "name": "Cara Coder", "slug": "cara", "username": "cara", "email": "cara@example.com", "description": "Frontend developer, Next.js and Astro." }
+  ],
+  "categories": [
+    { "databaseId": 2, "name": "Headless", "slug": "headless", "description": "Decoupled WordPress" },
+    { "databaseId": 3, "name": "GraphQL", "slug": "graphql", "description": "WPGraphQL queries and schema" },
+    { "databaseId": 4, "name": "REST API", "slug": "rest-api", "description": "WordPress REST API" },
+    { "databaseId": 5, "name": "Performance", "slug": "performance", "description": "Caching and speed" }
+  ],
+  "tags": [
+    { "databaseId": 10, "name": "nextjs", "slug": "nextjs" },
+    { "databaseId": 11, "name": "fragments", "slug": "fragments" },
+    { "databaseId": 12, "name": "pagination", "slug": "pagination" },
+    { "databaseId": 13, "name": "caching", "slug": "caching" }
+  ],
+  "mediaItems": [
+    { "databaseId": 50, "title": "Headless diagram", "slug": "headless-diagram", "altText": "WordPress backend feeding a Next.js frontend", "mimeType": "image/png", "file": "2026/11/headless-diagram.png" },
+    { "databaseId": 51, "title": "GraphQL query", "slug": "graphql-query", "altText": "A GraphQL query in an editor", "mimeType": "image/png", "file": "2026/11/graphql-query.png" },
+    { "databaseId": 52, "title": "Cache layers", "slug": "cache-layers", "altText": "Object cache, page cache and CDN", "mimeType": "image/png", "file": "2026/11/cache-layers.png" }
+  ],
+  "posts": [
+    { "databaseId": 101, "title": "Hello Headless WordPress", "slug": "hello-headless", "date": "2026-11-02T09:00:00", "modified": "2026-11-03T10:00:00", "status": "publish", "authorId": 1, "categoryIds": [2], "tagIds": [10], "featuredImageId": 50, "commentCount": 4, "excerpt": "Why split WordPress into a content API and a separate frontend.", "content": "Headless WordPress keeps the admin and moves rendering to a separate app. The frontend asks for data over an API." },
+    { "databaseId": 102, "title": "Your First WPGraphQL Query", "slug": "first-wpgraphql-query", "date": "2026-11-05T09:00:00", "modified": "2026-11-05T09:00:00", "status": "publish", "authorId": 1, "categoryIds": [3], "tagIds": [], "featuredImageId": 51, "commentCount": 7, "excerpt": "Ask only for the fields you need.", "content": "A GraphQL query describes the shape of the response. You get exactly the fields you asked for." },
+    { "databaseId": 103, "title": "Fragments Keep Components Honest", "slug": "fragments-keep-components-honest", "date": "2026-11-08T09:00:00", "modified": "2026-11-09T12:00:00", "status": "publish", "authorId": 3, "categoryIds": [3], "tagIds": [10, 11], "featuredImageId": null, "commentCount": 2, "excerpt": "Each component declares the data it needs.", "content": "A fragment is a named set of fields. Components own their fragments, pages compose them." },
+    { "databaseId": 104, "title": "Cursor Pagination Explained", "slug": "cursor-pagination", "date": "2026-11-11T09:00:00", "modified": "2026-11-11T09:00:00", "status": "publish", "authorId": 2, "categoryIds": [3], "tagIds": [12], "featuredImageId": null, "commentCount": 1, "excerpt": "first, after, pageInfo — and why not page numbers.", "content": "Connections return pageInfo with endCursor. Pass it to after to get the next page." },
+    { "databaseId": 105, "title": "REST or GraphQL for Your Frontend?", "slug": "rest-or-graphql", "date": "2026-11-14T09:00:00", "modified": "2026-11-14T09:00:00", "status": "publish", "authorId": 2, "categoryIds": [2, 4], "tagIds": [], "featuredImageId": null, "commentCount": 12, "excerpt": "Both work. The trade-offs are caching, tooling and shape.", "content": "REST is cache-friendly and built in. GraphQL gives one request with the exact shape you need." },
+    { "databaseId": 106, "title": "Caching GraphQL Responses", "slug": "caching-graphql", "date": "2026-11-18T09:00:00", "modified": "2026-11-19T08:00:00", "status": "publish", "authorId": 1, "categoryIds": [3, 5], "tagIds": [13], "featuredImageId": 52, "commentCount": 3, "excerpt": "Persisted queries, GET requests and object cache.", "content": "POST requests skip page caches. Use GET with persisted queries and an object cache for resolvers." },
+    { "databaseId": 107, "title": "Building a Next.js Blog on WPGraphQL", "slug": "nextjs-blog-wpgraphql", "date": "2026-11-21T09:00:00", "modified": "2026-11-21T09:00:00", "status": "publish", "authorId": 3, "categoryIds": [2, 3], "tagIds": [10], "featuredImageId": 50, "commentCount": 5, "excerpt": "From a fresh app to a list of posts.", "content": "Fetch posts in a server component, render the list, link each title to its uri." },
+    { "databaseId": 108, "title": "Draft: Securing Your GraphQL Endpoint", "slug": "securing-graphql-endpoint", "date": "2026-11-24T09:00:00", "modified": "2026-11-24T09:00:00", "status": "draft", "authorId": 1, "categoryIds": [3], "tagIds": [], "featuredImageId": null, "commentCount": 0, "excerpt": "Query depth, rate limits, private fields.", "content": "Limit query depth and complexity, hide private fields, require auth for mutations." }
+  ],
+  "pages": [
+    { "databaseId": 201, "title": "About", "slug": "about", "date": "2026-10-01T09:00:00", "modified": "2026-10-01T09:00:00", "status": "publish", "authorId": 1, "featuredImageId": null, "content": "This is a training site for the 4WP GraphQL Terminal." },
+    { "databaseId": 202, "title": "Contact", "slug": "contact", "date": "2026-10-01T09:00:00", "modified": "2026-10-01T09:00:00", "status": "publish", "authorId": 1, "featuredImageId": null, "content": "Write to us at hello@example.com." }
+  ]
+}

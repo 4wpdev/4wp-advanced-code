@@ -1,0 +1,32 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "forwp-advanced-code/graphql",
+	"version": "1.0.0",
+	"title": "4WP GraphQL Terminal",
+	"category": "forwp-advanced-code",
+	"icon": {
+		"src": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5L12 2.5zm0 2.3L6.4 15.5h11.2L12 4.8zM5.8 8.4v7.2l6.2-11.3-6.2 4.1zm12.4 0L12 4.3l6.2 11.3V8.4zM7.6 17l4.4 2.5 4.4-2.5H7.6z\"/></svg>"
+	},
+	"description": "WPGraphQL-style query editor with variables, docs and step-by-step challenges. Runs in the browser — no WPGraphQL plugin needed.",
+	"keywords": [ "4wp", "graphql", "wpgraphql", "query", "headless", "playground", "challenge" ],
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"attributes": {
+		"profile": {
+			"type": "string",
+			"default": "wpgraphql-playground"
+		},
+		"showDocs": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"textdomain": "4wp-advanced-code",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": "file:./view.js"
+}

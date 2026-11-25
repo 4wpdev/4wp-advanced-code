@@ -21,6 +21,14 @@ const extraEntry = {
 		process.cwd(),
 		'src/blocks/diagram/view.js'
 	),
+	'blocks/graphql/index': path.resolve(
+		process.cwd(),
+		'src/blocks/graphql/index.js'
+	),
+	'blocks/graphql/view': path.resolve(
+		process.cwd(),
+		'src/blocks/graphql/view.js'
+	),
 };
 
 function withEntries( config ) {
