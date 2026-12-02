@@ -5,6 +5,23 @@
 	"title": "wp-cli — bash",
 	"categories": [
 		{
+			"id": "v3",
+			"name": "WP-CLI 3.0 · New",
+			"color": "#39ff9c",
+			"commands": [
+				{ "cmd": "wp cli update --major", "desc": "Update across a major version" },
+				{ "cmd": "wp ability list", "desc": "List registered abilities" },
+				{ "cmd": "wp ability can-run core/get-site-info", "desc": "Check permission to run" },
+				{ "cmd": "wp ability run core/get-site-info", "desc": "Run an ability" },
+				{ "cmd": "wp site-health status", "desc": "Site health in one command" },
+				{ "cmd": "wp db export dev.sql --exclude_tables_data=wp_actionscheduler_logs", "desc": "Schema without log rows" },
+				{ "cmd": "wp post revision diff 123 456", "desc": "Compare two revisions" },
+				{ "cmd": "wp post revision restore 123", "desc": "Restore a revision" },
+				{ "cmd": "wp media replace 42 updated-photo.jpg", "desc": "Replace file, keep the ID" },
+				{ "cmd": "wp i18n audit ./4wp-faq", "desc": "Audit translation mistakes" }
+			]
+		},
+		{
 			"id": "core",
 			"name": "Core",
 			"color": "#569cd6",
@@ -79,6 +96,90 @@
 		}
 	],
 	"commands": [
+		{
+			"command": "wp cli update --major",
+			"slug": "cli-update-major",
+			"output": "You are about to update WP-CLI to a new major version (3.0.0).\nSuccess: Updated WP-CLI to 3.0.0.",
+			"tip": "New in 3.0: plain `wp cli update` no longer jumps across major versions. Run `wp cli info` after the update: it now warns when memory_limit is low."
+		},
+		{
+			"command": "wp cli info",
+			"slug": "cli-info",
+			"output": "OS:\tLinux 6.8.0 x86_64\nShell:\t/bin/bash\nPHP binary:\t/usr/bin/php8.4\nPHP version:\t8.4.4\nphp.ini used:\t/etc/php/8.4/cli/php.ini\nMySQL binary:\t/usr/bin/mysql\nWP-CLI version:\t3.0.0\nWarning: PHP memory_limit is 128M. Large imports may fail.",
+			"tip": "WP-CLI 3.0 no longer forces memory_limit to -1. Raise it for big imports: php -d memory_limit=512M $(which wp) import ..."
+		},
+		{
+			"command": "wp ability list",
+			"slug": "ability-list",
+			"output": "+------------------------------+----------------------+----------+\n| name                         | label                | category |\n+------------------------------+----------------------+----------+\n| core/get-site-info           | Get Site Information | site     |\n| core/get-user-info           | Get User Information | user     |\n| core/get-environment-info    | Get Environment Info | site     |\n| forwp-faq/list-questions     | List FAQ Questions   | content  |\n+------------------------------+----------------------+----------+",
+			"tip": "The same abilities an AI agent calls through MCP. Register one in your plugin and check it here before you hand it to the agent."
+		},
+		{
+			"command": "wp ability can-run core/get-site-info",
+			"slug": "ability-can-run",
+			"output": "Success: The current user can run 'core/get-site-info'.",
+			"tip": "Checks the ability's permission_callback. Add --user=<login> to test it as a specific role."
+		},
+		{
+			"command": "wp ability run core/get-site-info",
+			"slug": "ability-run",
+			"output": "{\n  \"name\": \"4WP.dev\",\n  \"description\": \"WordPress engineering from real production work\",\n  \"url\": \"https://example.com\",\n  \"wpurl\": \"https://example.com/wp\",\n  \"charset\": \"UTF-8\",\n  \"language\": \"en-US\",\n  \"version\": \"7.0.0\"\n}",
+			"tip": "Runs the ability exactly as an agent would and prints its output. Good for testing input/output schemas in CI."
+		},
+		{
+			"command": "wp site-health status",
+			"slug": "site-health-status",
+			"output": "+-------------+-------+\n| status      | count |\n+-------------+-------+\n| good        | 18    |\n| recommended | 3     |\n| critical    | 1     |\n+-------------+-------+",
+			"tip": "Same checks as Tools → Site Health, but scriptable over SSH and in CI. Use `wp site-health check` to see each test."
+		},
+		{
+			"command": "wp site-health check",
+			"slug": "site-health-check",
+			"output": "+---------------------------+-------------+\n| test                      | status      |\n+---------------------------+-------------+\n| php_version               | good        |\n| https_status              | good        |\n| background_updates        | recommended |\n| persistent_object_cache   | recommended |\n| debug_enabled             | critical    |\n+---------------------------+-------------+",
+			"tip": "Fix critical first: here WP_DEBUG_DISPLAY is on in production."
+		},
+		{
+			"command": "wp db export dev.sql --exclude_tables_data=wp_actionscheduler_logs",
+			"slug": "db-export-exclude-data",
+			"output": "Success: Exported to 'dev.sql'.",
+			"tip": "New in 3.0: --exclude_tables_data keeps the table schema but skips its rows. Logs, sessions and queues stay out of your local copy."
+		},
+		{
+			"command": "wp post revision diff 123 456",
+			"slug": "post-revision-diff",
+			"output": "--- revision 123\n+++ revision 456\n@@ post_title @@\n-Deploy a New Site\n+Deploy a New WordPress Site\n@@ post_content @@\n-Run wp core install.\n+Run wp core download, then wp core install.",
+			"tip": "Compare revisions without opening wp-admin."
+		},
+		{
+			"command": "wp post revision restore 123",
+			"slug": "post-revision-restore",
+			"output": "Success: Restored revision 123.",
+			"tip": "Export the database first if you are not sure: there is no Undo in the terminal."
+		},
+		{
+			"command": "wp media replace 42 updated-photo.jpg",
+			"slug": "media-replace",
+			"output": "Success: Replaced file for attachment 42.",
+			"tip": "Keeps the attachment ID and metadata, so every block and post that uses the image stays intact."
+		},
+		{
+			"command": "wp i18n audit ./4wp-faq",
+			"slug": "i18n-audit",
+			"output": "4wp-faq/includes/class-admin.php:42  Missing translator comment for string with placeholders.\n4wp-faq/src/edit.js:18  Text domain '4wp_faq' does not match '4wp-faq'.\nFound 2 issues.",
+			"tip": "Add --format=github-actions to show the issues right in the pull request."
+		},
+		{
+			"command": "wp i18n audit ./4wp-faq --format=github-actions",
+			"slug": "i18n-audit-gha",
+			"output": "::warning file=4wp-faq/includes/class-admin.php,line=42::Missing translator comment for string with placeholders.\n::error file=4wp-faq/src/edit.js,line=18::Text domain '4wp_faq' does not match '4wp-faq'.",
+			"tip": "GitHub Actions turns these lines into annotations on the PR."
+		},
+		{
+			"command": "wp ai status",
+			"slug": "ai-status",
+			"output": "AI Client: available\nProviders configured: 1",
+			"tip": "New in 3.0, built for the WordPress 7.0 AI Client."
+		},
 		{
 			"command": "wp core version",
 			"slug": "core-version",
