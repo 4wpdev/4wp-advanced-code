@@ -35,4 +35,5 @@ It started as one thing: a wrapper over `core/code` (August 2025, "weekend chall
 ## Other files
 
 - `tools/03-terminal/hooks.md` — terminal hooks and scenario fields.
+- `tools/06-graphql-terminal/COURSE-GUIDE.md` — how a course agent writes GraphQL practice (schema, data, rules, `npm run check:graphql`).
 - `history/` — the original roadmap, checklist and course notes from the first version (kept as-is, source for the plugin story series).
