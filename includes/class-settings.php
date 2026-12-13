@@ -190,6 +190,7 @@ class Settings {
 
 			update_option( Diagram_Settings::OPTION_CREDIT, ! empty( $_POST[ Diagram_Settings::OPTION_CREDIT ] ) ? 1 : 0 );
 			update_option( Diagram_Settings::OPTION_SHOW_SOURCE, ! empty( $_POST[ Diagram_Settings::OPTION_SHOW_SOURCE ] ) ? 1 : 0 );
+			update_option( Diagram_Settings::OPTION_SHOW_IMAGE_META, ! empty( $_POST[ Diagram_Settings::OPTION_SHOW_IMAGE_META ] ) ? 1 : 0 );
 			$align = isset( $_POST[ Diagram_Settings::OPTION_CAPTION_ALIGN ] )
 				? Diagram_Settings::sanitize_caption_align( wp_unslash( $_POST[ Diagram_Settings::OPTION_CAPTION_ALIGN ] ) )
 				: 'center';
@@ -242,6 +243,47 @@ class Settings {
 				'nonce'   => wp_create_nonce( 'forwp_ac_dismiss_notice' ),
 			)
 		);
+
+		self::enqueue_diagram_png_tool( $hook_suffix );
+	}
+
+	/**
+	 * “Generate missing PNGs” on the Diagrams page: Mermaid renders in the admin's browser.
+	 *
+	 * @param string $hook_suffix Current admin page hook.
+	 */
+	private static function enqueue_diagram_png_tool( string $hook_suffix ): void {
+		if ( false === strpos( $hook_suffix, self::DIAGRAMS_SETTINGS_SLUG ) || ! Modules::is_diagrams_enabled() ) {
+			return;
+		}
+
+		$asset_file = FORWP_ADVANCED_CODE_PATH . 'build/admin/diagram-png.asset.php';
+		if ( ! is_readable( $asset_file ) ) {
+			return;
+		}
+		$asset = require $asset_file;
+
+		Diagram_Assets::register();
+		$deps = (array) ( $asset['dependencies'] ?? array() );
+		if ( wp_script_is( Diagram_Assets::HANDLE, 'registered' ) ) {
+			$deps[] = Diagram_Assets::HANDLE;
+		}
+
+		wp_enqueue_script(
+			'forwp-ac-diagram-png',
+			FORWP_ADVANCED_CODE_URL . 'build/admin/diagram-png.js',
+			$deps,
+			(string) ( $asset['version'] ?? FORWP_ADVANCED_CODE_VERSION ),
+			true
+		);
+		wp_add_inline_script(
+			'forwp-ac-diagram-png',
+			'window.forwpAdvancedCodeDiagram = ' . wp_json_encode(
+				array( 'pluginTheme' => get_option( 'forwp_advanced_code_theme', 'light' ) )
+			) . ';',
+			'before'
+		);
+		wp_set_script_translations( 'forwp-ac-diagram-png', '4wp-advanced-code' );
 	}
 
 	/**
@@ -541,6 +583,7 @@ class Settings {
 
 		$credit      = Diagram_Settings::is_credit_enabled();
 		$show_source = Diagram_Settings::is_source_visible();
+		$show_meta   = Diagram_Settings::is_image_meta_visible();
 		$caption_align = Diagram_Settings::caption_align();
 		$examples    = self::get_diagram_build_examples();
 		$align_opts  = array(
@@ -592,6 +635,13 @@ class Settings {
 								<span class="forwp-ac-admin-muted"><?php esc_html_e( 'Adds a collapsible “Diagram code” block with the Mermaid source under each diagram. Off by default.', '4wp-advanced-code' ); ?></span>
 							</span>
 						</label>
+						<label class="forwp-ac-toggle-row">
+							<input type="checkbox" name="<?php echo esc_attr( Diagram_Settings::OPTION_SHOW_IMAGE_META ); ?>" value="1" <?php checked( $show_meta ); ?> />
+							<span>
+								<strong><?php esc_html_e( 'Show description and PNG link under diagrams', '4wp-advanced-code' ); ?></strong><br />
+								<span class="forwp-ac-admin-muted"><?php esc_html_e( 'The text description and a direct link to the static PNG. When off they stay in the HTML, hidden visually, so AI agents can still pass the image to a chat. On by default.', '4wp-advanced-code' ); ?></span>
+							</span>
+						</label>
 
 						<div class="forwp-ac-field forwp-ac-field--align">
 							<span class="forwp-ac-field__label"><?php esc_html_e( 'Caption alignment', '4wp-advanced-code' ); ?></span>
@@ -618,6 +668,21 @@ class Settings {
 						<?php submit_button( __( 'Save settings', '4wp-advanced-code' ), 'primary', 'submit', false ); ?>
 					</div>
 				</form>
+
+				<div class="forwp-ac-panel" id="forwp-ac-diagram-png">
+					<h2 class="forwp-ac-admin-section-title"><?php esc_html_e( 'Static PNG images', '4wp-advanced-code' ); ?></h2>
+					<p class="forwp-ac-admin-muted">
+						<?php esc_html_e( 'Every diagram needs a PNG on the server: AI agents, the REST API and cross-posting (Markdown) use it instead of the Mermaid code. Diagrams imported from Markdown or Drive have none until rendered. This renders them here in your browser and saves them to the Media Library.', '4wp-advanced-code' ); ?>
+					</p>
+					<p>
+						<button type="button" class="button button-primary" data-forwp-diagram-png-run disabled>
+							<?php esc_html_e( 'Generate missing PNGs', '4wp-advanced-code' ); ?>
+						</button>
+						<span class="forwp-ac-admin-muted" data-forwp-diagram-png-status><?php esc_html_e( 'Checking…', '4wp-advanced-code' ); ?></span>
+					</p>
+					<ul class="forwp-ac-diagram-png-log" data-forwp-diagram-png-log></ul>
+					<div data-forwp-diagram-png-stage style="position:absolute;left:-10000px;top:0;width:1200px;" aria-hidden="true"></div>
+				</div>
 
 				<div class="forwp-ac-panel forwp-ac-panel--muted">
 					<h2 class="forwp-ac-admin-section-title"><?php esc_html_e( 'Patterns & AI drafts', '4wp-advanced-code' ); ?></h2>

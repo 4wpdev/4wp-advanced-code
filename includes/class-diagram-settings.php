@@ -17,6 +17,7 @@ class Diagram_Settings {
 	public const OPTION_CREDIT         = 'forwp_ac_diagram_credit_enabled';
 	public const OPTION_SHOW_SOURCE    = 'forwp_ac_diagram_show_source';
 	public const OPTION_CAPTION_ALIGN  = 'forwp_ac_diagram_caption_align';
+	public const OPTION_SHOW_IMAGE_META = 'forwp_ac_diagram_show_image_meta';
 	public const NOTICE_REVIEW         = 'diagram_review';
 	public const DISMISS_META          = 'forwp_ac_dismissed_notice_';
 
@@ -45,6 +46,14 @@ class Diagram_Settings {
 	 */
 	public static function is_source_visible(): bool {
 		return (bool) get_option( self::OPTION_SHOW_SOURCE, false );
+	}
+
+	/**
+	 * Whether description + PNG link under a diagram are visible to readers.
+	 * They are always in the HTML (screen-reader-text when off) for AI agents.
+	 */
+	public static function is_image_meta_visible(): bool {
+		return (bool) get_option( self::OPTION_SHOW_IMAGE_META, true );
 	}
 
 	/**

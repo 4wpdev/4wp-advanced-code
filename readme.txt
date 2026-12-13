@@ -4,7 +4,7 @@ Tags: code, syntax highlighting, gutenberg, json-ld, developer
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,12 @@ Yes — globally in Settings or per block in the block sidebar.
 3. Settings screen — defaults for language, theme, and SEO.
 
 == Changelog ==
+
+= 2.6.0 =
+* Diagrams: static PNG with a direct URL and text description on the page, in the REST API (forwp_diagrams field, public diagrams endpoint) and WPGraphQL, for AI agents.
+* Diagrams: empty title / description are taken from the heading and paragraph around the diagram; readable PNG file names.
+* Diagrams: PNG export fixed (no foreignObject, real size ×2). New admin tool "Generate missing PNGs".
+* Cross-posting: with 4WP Social 0.10.0, ```mermaid fences in Markdown become the static PNG; publishing stops if a diagram has no PNG.
 
 = 1.0.1 =
 * Review T1: upgrade bundled Highlight.js to 11.11.1; safe JSON-LD output via wp_json_encode (no script-breakout flags).

@@ -75,11 +75,13 @@ function mermaidTheme( theme ) {
 }
 
 /**
- * @param {string} source Mermaid source.
+ * @param {string}         source       Mermaid source.
  * @param {'light'|'dark'} [theme]
+ * @param {boolean}        [exportable] SVG text labels only: no <foreignObject>,
+ *                                      which taints a canvas and blocks PNG export.
  * @return {Promise<{ svg: string, bindFunctions?: Function }>}
  */
-export function renderMermaid( source, theme = 'light' ) {
+export function renderMermaid( source, theme = 'light', exportable = false ) {
 	renderSequence += 1;
 	const id = `forwp-mermaid-${ Date.now() }-${ renderSequence }`;
 
@@ -96,6 +98,14 @@ export function renderMermaid( source, theme = 'light' ) {
 			suppressErrorRendering: true,
 			fontFamily: FONT,
 			htmlLabels: false,
+			// Diagram-level settings win over the top-level one in Mermaid 11.
+			...( exportable
+				? {
+						flowchart: { htmlLabels: false },
+						class: { htmlLabels: false },
+						state: { htmlLabels: false },
+				  }
+				: {} ),
 			theme: mermaidTheme( theme ),
 		} );
 

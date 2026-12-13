@@ -9,6 +9,7 @@
 
 namespace ForWP\AdvancedCode\Blocks;
 
+use ForWP\AdvancedCode\Diagram_Images;
 use ForWP\AdvancedCode\Diagram_Seo;
 use ForWP\AdvancedCode\Diagram_Settings;
 
@@ -25,7 +26,7 @@ class Diagram_Block_Render {
 	 * @param \WP_Block            $block      Block instance.
 	 */
 	public static function render( array $attributes, string $content, \WP_Block $block ): string {
-		unset( $content, $block );
+		unset( $content );
 
 		$code        = isset( $attributes['code'] ) && is_string( $attributes['code'] ) ? $attributes['code'] : '';
 		$svg         = isset( $attributes['svg'] ) && is_string( $attributes['svg'] ) ? $attributes['svg'] : '';
@@ -39,6 +40,15 @@ class Diagram_Block_Render {
 			return '';
 		}
 
+		// Empty title / description: from the text around the diagram (heading, paragraph, post title).
+		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
+		if ( '' === $title || '' === $description ) {
+			$context = Diagram_Images::find( $post_id, $code );
+			if ( is_array( $context ) ) {
+				$title       = '' !== $title ? $title : (string) $context['title'];
+				$description = '' !== $description ? $description : (string) $context['description'];
+			}
+		}
 		if ( '' === $title ) {
 			$title = __( 'Diagram', '4wp-advanced-code' );
 		}
@@ -64,6 +74,10 @@ class Diagram_Block_Render {
 			$classes[] = 'forwp-diagram--has-steps';
 		}
 
+		$png_url  = '';
+		if ( $png_id > 0 && Diagram_Images::STATUS_MISSING !== Diagram_Images::status( $png_id, Diagram_Images::hash( $code ) ) ) {
+			$png_url = Diagram_Images::image_data( $png_id )['url'];
+		}
 		$img_html = self::image_html( $png_id, $title, $description );
 		$need_svg = '' !== $svg && ( '' === $img_html || ! empty( $steps ) );
 		$svg_html = $need_svg ? self::decorate_svg( $svg, $title, $description ) : '';
@@ -84,6 +98,9 @@ class Diagram_Block_Render {
 			<?php endif; ?>
 			<?php if ( $png_id > 0 ) : ?>
 				data-forwp-png-id="<?php echo esc_attr( (string) $png_id ); ?>"
+			<?php endif; ?>
+			<?php if ( '' !== $png_url ) : ?>
+				data-forwp-png-url="<?php echo esc_url( $png_url ); ?>"
 			<?php endif; ?>
 			<?php if ( '' === $img_html && '' === $svg_html && '' !== $code ) : ?>
 				data-forwp-mermaid-src="<?php echo esc_url( self::mermaid_src() ); ?>"
@@ -112,6 +129,27 @@ class Diagram_Block_Render {
 				<figcaption class="forwp-diagram__caption forwp-diagram__caption--<?php echo esc_attr( Diagram_Settings::caption_align() ); ?>">
 					<?php echo esc_html( $caption ); ?>
 				</figcaption>
+			<?php endif; ?>
+			<?php
+			// Always in the HTML: AI agents read it to hand the image to a chat. Visible per setting.
+			if ( '' !== $description || '' !== $png_url ) :
+				$meta_class = 'forwp-diagram__meta' . ( Diagram_Settings::is_image_meta_visible() ? '' : ' screen-reader-text' );
+				?>
+				<div class="<?php echo esc_attr( $meta_class ); ?>">
+					<?php if ( '' !== $description ) : ?>
+						<p class="forwp-diagram__description"><?php echo esc_html( $description ); ?></p>
+					<?php endif; ?>
+					<?php if ( '' !== $png_url ) : ?>
+						<p class="forwp-diagram__image-link">
+							<a href="<?php echo esc_url( $png_url ); ?>" type="image/png" target="_blank" rel="noopener">
+								<?php
+								/* translators: %s: diagram title. */
+								echo esc_html( sprintf( __( 'Diagram image (PNG): %s', '4wp-advanced-code' ), $title ) );
+								?>
+							</a>
+						</p>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $steps ) ) : ?>
 				<div class="forwp-diagram__controls" hidden>

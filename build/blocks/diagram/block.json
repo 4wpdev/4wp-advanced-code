@@ -50,6 +50,9 @@
       ]
     }
   },
+  "usesContext": [
+    "postId"
+  ],
   "supports": {
     "html": false,
     "align": [

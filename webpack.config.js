@@ -21,6 +21,10 @@ const extraEntry = {
 		process.cwd(),
 		'src/blocks/diagram/view.js'
 	),
+	'admin/diagram-png': path.resolve(
+		process.cwd(),
+		'src/admin/diagram-png.js'
+	),
 	'blocks/graphql/index': path.resolve(
 		process.cwd(),
 		'src/blocks/graphql/index.js'

@@ -3,7 +3,7 @@
  * Plugin Name:       4WP Advanced Code
  * Plugin URI:        https://4wp.dev/
  * Description:       Enhanced Code block, Terminal, IDE wizard, and Mermaid Diagrams with SVG/PNG SEO.
- * Version:           2.5.0
+ * Version:           2.6.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            4wpdev
@@ -16,8 +16,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FORWP_ADVANCED_CODE_VERSION', '2.5.0' );
-define( 'FORWP_ADVANCED_CODE_MERMAID_VERSION', '2.5.0' );
+define( 'FORWP_ADVANCED_CODE_VERSION', '2.6.0' );
+define( 'FORWP_ADVANCED_CODE_MERMAID_VERSION', '2.6.0' );
 define( 'FORWP_ADVANCED_CODE_FILE', __FILE__ );
 define( 'FORWP_ADVANCED_CODE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'FORWP_ADVANCED_CODE_URL', plugin_dir_url( __FILE__ ) );
@@ -45,6 +45,7 @@ require_once FORWP_ADVANCED_CODE_PATH . 'includes/blocks/class-ide-block-render.
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/blocks/class-diagram-block-render.php';
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-settings.php';
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-assets.php';
+require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-images.php';
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-rest.php';
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-seo.php';
 require_once FORWP_ADVANCED_CODE_PATH . 'includes/class-diagram-markdown.php';
@@ -67,6 +68,7 @@ ForWP\AdvancedCode\Ide_Seo_Handler::init();
 ForWP\AdvancedCode\Terminal_Seo_Handler::init();
 ForWP\AdvancedCode\Diagram_Settings::init();
 ForWP\AdvancedCode\Diagram_Assets::init();
+ForWP\AdvancedCode\Diagram_Images::init();
 ForWP\AdvancedCode\Diagram_Rest::init();
 ForWP\AdvancedCode\Diagram_Seo::init();
 ForWP\AdvancedCode\Diagram_Markdown::init();

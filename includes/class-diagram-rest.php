@@ -65,7 +65,54 @@ class Diagram_Rest {
 						'required'          => false,
 						'sanitize_callback' => 'absint',
 					),
+					'code'    => array(
+						'type'     => 'string',
+						'required' => false,
+					),
 				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/diagram/attach',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( self::class, 'attach_png' ),
+				'permission_callback' => static function ( \WP_REST_Request $request ): bool {
+					return current_user_can( 'edit_post', absint( $request->get_param( 'postId' ) ) );
+				},
+				'args'                => array(
+					'postId' => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+					'hash'   => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'pngId'  => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/diagrams/missing',
+			array(
+				'methods'             => 'GET',
+				'callback'            => static function (): array {
+					return array( 'items' => Diagram_Images::find_missing() );
+				},
+				'permission_callback' => static function (): bool {
+					return current_user_can( 'manage_options' );
+				},
 			)
 		);
 
@@ -75,9 +122,8 @@ class Diagram_Rest {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( self::class, 'list_for_post' ),
-				'permission_callback' => static function (): bool {
-					return current_user_can( 'edit_posts' );
-				},
+				// Public for viewable posts (AI agents); full data for editors — see list_for_post().
+				'permission_callback' => '__return_true',
 				'args'                => array(
 					'post_id' => array(
 						'type'              => 'integer',
@@ -129,11 +175,17 @@ class Diagram_Rest {
 		$post_id = absint( $request->get_param( 'postId' ) );
 		$png_id  = absint( $request->get_param( 'pngId' ) );
 
+		// Empty fields: take them from the text around the diagram in the saved post.
+		$code    = (string) $request->get_param( 'code' );
+		$context = '' !== trim( $code ) ? Diagram_Images::find( $post_id, $code ) : null;
+		if ( '' === $title ) {
+			$title = is_array( $context ) ? (string) $context['title'] : ( $post_id > 0 ? get_the_title( $post_id ) : '' );
+		}
 		if ( '' === $title ) {
 			$title = __( 'Diagram', '4wp-advanced-code' );
 		}
 		if ( '' === $alt ) {
-			$alt = $title;
+			$alt = is_array( $context ) ? (string) $context['alt'] : ( '' !== trim( $code ) ? Diagram_Images::describe_code( $code ) : $title );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -153,7 +205,7 @@ class Diagram_Rest {
 		file_put_contents( $tmp, $binary );
 
 		$file = array(
-			'name'     => sanitize_file_name( sanitize_title( $title ) . '-diagram.png' ),
+			'name'     => Diagram_Images::file_name( $post_id, $title ),
 			'type'     => 'image/png',
 			'tmp_name' => $tmp,
 			'error'    => 0,
@@ -167,6 +219,10 @@ class Diagram_Rest {
 		}
 
 		update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt );
+
+		if ( '' !== trim( $code ) ) {
+			update_post_meta( $attachment_id, Diagram_Images::META_HASH, Diagram_Images::hash( $code ) );
+		}
 
 		if ( Diagram_Settings::is_credit_enabled() ) {
 			$credit = Diagram_Settings::site_credit_text();
@@ -212,52 +268,47 @@ class Diagram_Rest {
 			);
 		}
 
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		$can_edit = current_user_can( 'edit_post', $post_id );
+		if ( ! $can_edit && ( ! is_post_publicly_viewable( $post ) || post_password_required( $post ) ) ) {
 			return new \WP_Error(
 				'forwp_ac_diagram_forbidden',
-				__( 'You cannot edit this post.', '4wp-advanced-code' ),
-				array( 'status' => 403 )
+				__( 'You cannot view this post.', '4wp-advanced-code' ),
+				array( 'status' => rest_authorization_required_code() )
 			);
 		}
 
+		$diagrams = self::extract_from_content( $post->post_content, $post_id );
+		if ( ! $can_edit ) {
+			$diagrams = array_map( array( Diagram_Images::class, 'public_item' ), Diagram_Images::collect( $post->post_content, $post_id ) );
+		}
+
 		return array(
-			'postId'    => $post_id,
-			'diagrams'  => self::extract_from_content( $post->post_content ),
+			'postId'   => $post_id,
+			'url'      => (string) get_permalink( $post ),
+			'diagrams' => $diagrams,
 		);
+	}
+
+	/**
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public static function attach_png( \WP_REST_Request $request ) {
+		$result = Diagram_Images::attach(
+			absint( $request->get_param( 'postId' ) ),
+			(string) $request->get_param( 'hash' ),
+			absint( $request->get_param( 'pngId' ) )
+		);
+
+		return is_wp_error( $result ) ? $result : array( 'updated' => $result );
 	}
 
 	/**
 	 * @param string $content Post content.
 	 * @return list<array<string, mixed>>
 	 */
-	public static function extract_from_content( string $content ): array {
-		$blocks = parse_blocks( $content );
-		$out    = array();
-
-		$walk = static function ( array $blocks ) use ( &$walk, &$out ): void {
-			foreach ( $blocks as $block ) {
-				$name = $block['blockName'] ?? '';
-				if ( 'forwp/diagram' === $name || '4wp/diagram' === $name ) {
-					$attrs = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
-					$png_id = isset( $attrs['pngId'] ) ? absint( $attrs['pngId'] ) : 0;
-					$png_url = $png_id > 0 ? (string) wp_get_attachment_url( $png_id ) : '';
-					$out[]   = array(
-						'code'   => (string) ( $attrs['code'] ?? '' ),
-						'svg'    => (string) ( $attrs['svg'] ?? '' ),
-						'pngId'  => $png_id,
-						'pngUrl' => $png_url,
-						'title'  => (string) ( $attrs['title'] ?? '' ),
-					);
-				}
-				if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-					$walk( $block['innerBlocks'] );
-				}
-			}
-		};
-
-		$walk( $blocks );
-
-		return $out;
+	public static function extract_from_content( string $content, int $post_id = 0 ): array {
+		return Diagram_Images::collect( $content, $post_id );
 	}
 
 	/**
@@ -277,7 +328,17 @@ class Diagram_Rest {
 					'svg'    => array( 'type' => 'String' ),
 					'pngId'  => array( 'type' => 'Int' ),
 					'pngUrl' => array( 'type' => 'String' ),
-					'title'  => array( 'type' => 'String' ),
+					'title'       => array( 'type' => 'String' ),
+					'description' => array( 'type' => 'String' ),
+					'caption'     => array( 'type' => 'String' ),
+					'alt'         => array( 'type' => 'String' ),
+					'width'       => array( 'type' => 'Int' ),
+					'height'      => array( 'type' => 'Int' ),
+					'mime'        => array( 'type' => 'String' ),
+					'status'      => array(
+						'type'        => 'String',
+						'description' => __( 'ready | missing | stale (PNG rendered from older code).', '4wp-advanced-code' ),
+					),
 				),
 			)
 		);
@@ -299,7 +360,7 @@ class Diagram_Rest {
 					if ( ! $post instanceof \WP_Post ) {
 						return array();
 					}
-					return Diagram_Rest::extract_from_content( $post->post_content );
+					return Diagram_Rest::extract_from_content( $post->post_content, $post_id );
 				},
 			)
 		);

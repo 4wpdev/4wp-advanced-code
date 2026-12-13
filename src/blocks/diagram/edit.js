@@ -4,6 +4,7 @@
 
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
+	Button,
 	Notice,
 	PanelBody,
 	SelectControl,
@@ -34,6 +35,16 @@ export default function Edit( { attributes, setAttributes } ) {
 	const lastSvg = useRef( svg || '' );
 	const [ error, setError ] = useState( '' );
 	const [ uploading, setUploading ] = useState( false );
+	const [ copied, setCopied ] = useState( false );
+
+	const pngUrl = useSelect(
+		( select ) =>
+			pngId
+				? select( 'core' ).getMedia( pngId, { context: 'view' } )
+						?.source_url || ''
+				: '',
+		[ pngId ]
+	);
 
 	const postId = useSelect( ( select ) => {
 		const editor = select( 'core/editor' );
@@ -91,7 +102,10 @@ export default function Edit( { attributes, setAttributes } ) {
 				if ( markup && markup !== lastSvg.current ) {
 					lastSvg.current = markup;
 					setAttributes( { svg: markup } );
-					persistPng( markup );
+					persistPng();
+				} else if ( markup && ! pngId ) {
+					// SVG saved earlier but the PNG upload never landed.
+					persistPng();
 				}
 			} catch ( err ) {
 				if ( current !== revision.current ) {
@@ -112,19 +126,26 @@ export default function Edit( { attributes, setAttributes } ) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ code, resolved, title ] );
 
-	async function persistPng( markup ) {
+	async function persistPng() {
 		if ( uploading ) {
 			return;
 		}
 		setUploading( true );
 		try {
-			const dataUrl = await svgToPngDataUrl( markup );
+			// Separate render without <foreignObject>: the preview SVG cannot be exported.
+			const exportable = await renderMermaid(
+				( code || '' ).trim(),
+				resolved,
+				true
+			);
+			const dataUrl = await svgToPngDataUrl( exportable.svg );
 			const response = await uploadDiagramPng( {
 				dataUrl,
-				title: title || __( 'Diagram', '4wp-advanced-code' ),
-				alt: description || title || __( 'Diagram', '4wp-advanced-code' ),
+				title: title || '',
+				alt: description || '',
 				postId,
 				pngId,
+				code,
 			} );
 			if ( response?.id ) {
 				setAttributes( { pngId: response.id } );
@@ -196,6 +217,58 @@ export default function Edit( { attributes, setAttributes } ) {
 							setAttributes( { caption: value } )
 						}
 					/>
+				</PanelBody>
+				<PanelBody
+					title={ __( 'Static image (PNG)', '4wp-advanced-code' ) }
+					initialOpen={ false }
+				>
+					{ pngUrl ? (
+						<>
+							<TextControl
+								label={ __( 'Direct URL', '4wp-advanced-code' ) }
+								value={ pngUrl }
+								readOnly
+								onChange={ () => {} }
+								help={ __(
+									'Used by AI agents, the REST API and cross-posting instead of the Mermaid code.',
+									'4wp-advanced-code'
+								) }
+							/>
+							<Button
+								variant="secondary"
+								onClick={ () => {
+									window.navigator.clipboard
+										?.writeText( pngUrl )
+										.then( () => setCopied( true ) );
+									window.setTimeout(
+										() => setCopied( false ),
+										1500
+									);
+								} }
+							>
+								{ copied
+									? __( 'Copied', '4wp-advanced-code' )
+									: __( 'Copy URL', '4wp-advanced-code' ) }
+							</Button>{ ' ' }
+							<Button
+								variant="link"
+								href={ pngUrl }
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{ __( 'Open', '4wp-advanced-code' ) }
+							</Button>
+						</>
+					) : (
+						<p>
+							{ uploading
+								? __( 'Saving PNG…', '4wp-advanced-code' )
+								: __(
+										'No PNG yet. It is saved automatically once the diagram renders.',
+										'4wp-advanced-code'
+								  ) }
+						</p>
+					) }
 				</PanelBody>
 				<PanelBody
 					title={ __( 'Instructions', '4wp-advanced-code' ) }
