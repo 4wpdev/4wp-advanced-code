@@ -43,6 +43,7 @@ class Blocks {
 			'window.forwpAdvancedCodeDiagram = ' . wp_json_encode(
 				array(
 					'pluginTheme' => get_option( 'forwp_advanced_code_theme', 'light' ),
+					'brand'       => (object) Diagram_Settings::watermark(),
 				)
 			) . ';',
 			'before'

@@ -40,6 +40,11 @@ class Diagram_Block_Render {
 			return '';
 		}
 
+		$texts       = Diagram_Images::source_texts( $code );
+		$title       = '' !== $title ? $title : $texts['title'];
+		$description = '' !== $description ? $description : $texts['description'];
+		$caption     = '' !== $caption ? $caption : $texts['caption'];
+
 		// Empty title / description: from the text around the diagram (heading, paragraph, post title).
 		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : (int) get_the_ID();
 		if ( '' === $title || '' === $description ) {

@@ -29,19 +29,76 @@ export async function svgToPngDataUrl( svgMarkup, scale = 2 ) {
 			Math.round( ( baseHeight || img.naturalHeight || 600 ) * scale )
 		);
 		const canvas = document.createElement( 'canvas' );
-		canvas.width = width;
-		canvas.height = height;
+		const brand = await loadBrand( scale );
+		canvas.width = Math.max( width, brand ? brand.width + brand.pad * 2 : 0 );
+		canvas.height = height + ( brand ? brand.height + brand.pad * 2 : 0 );
 		const ctx = canvas.getContext( '2d' );
 		if ( ! ctx ) {
 			throw new Error( 'Canvas unavailable' );
 		}
 		ctx.fillStyle = '#ffffff';
-		ctx.fillRect( 0, 0, width, height );
-		ctx.drawImage( img, 0, 0, width, height );
+		ctx.fillRect( 0, 0, canvas.width, canvas.height );
+		ctx.drawImage( img, Math.round( ( canvas.width - width ) / 2 ), 0, width, height );
+		brand?.draw( ctx, canvas );
 		return canvas.toDataURL( 'image/png' );
 	} finally {
 		URL.revokeObjectURL( url );
 	}
+}
+
+const LOGO_HEIGHT = 30;
+
+/**
+ * Brand mark in its own strip under the diagram, so it never covers a node.
+ *
+ * @param {number} scale Export scale.
+ * @return {Promise<{width: number, height: number, pad: number, draw: Function}|null>}
+ */
+async function loadBrand( scale ) {
+	const { logo, text } = ( window.forwpAdvancedCodeDiagram || {} ).brand || {};
+	const pad = 12 * scale;
+	const height = LOGO_HEIGHT * scale;
+
+	if ( logo ) {
+		const img = await loadImage( logo );
+		const ratio = ( img.naturalWidth || 1 ) / ( img.naturalHeight || 1 );
+		const width = Math.round( height * ratio );
+		return {
+			width,
+			height,
+			pad,
+			draw: ( ctx, canvas ) =>
+				ctx.drawImage(
+					img,
+					canvas.width - width - pad,
+					canvas.height - height - pad,
+					width,
+					height
+				),
+		};
+	}
+	if ( text ) {
+		const font = `600 ${ 16 * scale }px system-ui, sans-serif`;
+		const probe = document.createElement( 'canvas' ).getContext( '2d' );
+		probe.font = font;
+		return {
+			width: Math.ceil( probe.measureText( text ).width ),
+			height,
+			pad,
+			draw: ( ctx, canvas ) => {
+				ctx.font = font;
+				ctx.fillStyle = '#50575e';
+				ctx.textAlign = 'right';
+				ctx.textBaseline = 'middle';
+				ctx.fillText(
+					text,
+					canvas.width - pad,
+					canvas.height - pad - height / 2
+				);
+			},
+		};
+	}
+	return null;
 }
 
 /**
@@ -114,6 +171,7 @@ export async function uploadDiagramPng( opts ) {
 			postId: opts.postId || 0,
 			pngId: opts.pngId || 0,
 			code: opts.code || '',
+			brand: window.forwpAdvancedCodeDiagram?.brand?.key || '',
 		},
 	} );
 }

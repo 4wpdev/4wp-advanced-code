@@ -45,6 +45,11 @@ class Diagram_Rest {
 						'required'          => true,
 						'sanitize_callback' => 'sanitize_text_field',
 					),
+					'brand'   => array(
+						'type'              => 'string',
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_key',
+					),
 					'title'   => array(
 						'type'              => 'string',
 						'required'          => false,
@@ -222,6 +227,11 @@ class Diagram_Rest {
 
 		if ( '' !== trim( $code ) ) {
 			update_post_meta( $attachment_id, Diagram_Images::META_HASH, Diagram_Images::hash( $code ) );
+		}
+
+		$brand = (string) ( Diagram_Settings::watermark()['key'] ?? '' );
+		if ( '' !== $brand && $brand === (string) $request->get_param( 'brand' ) ) {
+			update_post_meta( $attachment_id, Diagram_Images::META_BRAND, $brand );
 		}
 
 		if ( Diagram_Settings::is_credit_enabled() ) {

@@ -82,6 +82,43 @@ class Diagram_Settings {
 	}
 
 	/**
+	 * Logo for exported PNGs: Site Identity logo, else the site icon. Same-origin URL or ''.
+	 */
+	public static function watermark_logo(): string {
+		foreach ( array( get_option( 'site_logo' ), get_theme_mod( 'custom_logo' ), get_option( 'site_icon' ) ) as $id ) {
+			$url = absint( $id ) > 0 ? wp_get_attachment_url( absint( $id ) ) : '';
+			// Another host would taint the canvas and block the export.
+			if ( is_string( $url ) && '' !== $url && wp_parse_url( $url, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+				return $url;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Brand mark for the PNG export script. Empty array: no mark.
+	 *
+	 * @return array{logo?: string, text?: string, key?: string}
+	 */
+	public static function watermark(): array {
+		if ( ! self::is_watermark_enabled() ) {
+			return array();
+		}
+		$logo = self::watermark_logo();
+		$text = self::site_credit_text();
+		if ( '' === $logo && '' === $text ) {
+			return array();
+		}
+
+		return array(
+			'logo' => $logo,
+			'text' => $text,
+			'key'  => md5( $logo . '|' . $text ),
+		);
+	}
+
+	/**
 	 * @return void
 	 */
 	public static function render_review_notice(): void {

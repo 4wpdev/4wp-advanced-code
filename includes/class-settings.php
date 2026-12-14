@@ -279,7 +279,10 @@ class Settings {
 		wp_add_inline_script(
 			'forwp-ac-diagram-png',
 			'window.forwpAdvancedCodeDiagram = ' . wp_json_encode(
-				array( 'pluginTheme' => get_option( 'forwp_advanced_code_theme', 'light' ) )
+				array(
+					'pluginTheme' => get_option( 'forwp_advanced_code_theme', 'light' ),
+					'brand'       => (object) Diagram_Settings::watermark(),
+				)
 			) . ';',
 			'before'
 		);
@@ -624,8 +627,8 @@ class Settings {
 						<label class="forwp-ac-toggle-row">
 							<input type="checkbox" name="<?php echo esc_attr( Diagram_Settings::OPTION_CREDIT ); ?>" value="1" <?php checked( $credit ); ?> />
 							<span>
-								<strong><?php esc_html_e( 'Brand watermark (Site Identity)', '4wp-advanced-code' ); ?></strong><br />
-								<span class="forwp-ac-admin-muted"><?php esc_html_e( 'Draw the site name on new diagram PNGs (corner mark). Same name goes into ImageObject creator / creditText. Code-block images will use this later. Off by default — re-save a diagram after enabling.', '4wp-advanced-code' ); ?></span>
+								<strong><?php esc_html_e( 'Logo on diagram images (Site Identity)', '4wp-advanced-code' ); ?></strong><br />
+								<span class="forwp-ac-admin-muted"><?php esc_html_e( 'Draws the site logo (or the site name when there is no logo) under every diagram PNG. The site name also goes into ImageObject creator / creditText. After enabling, use “Generate missing PNGs” below to redraw the existing images.', '4wp-advanced-code' ); ?></span>
 							</span>
 						</label>
 						<label class="forwp-ac-toggle-row">

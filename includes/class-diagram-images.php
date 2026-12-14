@@ -18,6 +18,9 @@ class Diagram_Images {
 	/** Attachment meta: hash of the Mermaid source the PNG was rendered from. */
 	public const META_HASH = '_forwp_ac_diagram_code_hash';
 
+	/** Attachment meta: brand mark the PNG was drawn with (Diagram_Settings::watermark() key). */
+	public const META_BRAND = '_forwp_ac_diagram_brand';
+
 	public const STATUS_READY   = 'ready';
 	public const STATUS_MISSING = 'missing';
 	public const STATUS_STALE   = 'stale';
@@ -28,6 +31,88 @@ class Diagram_Images {
 	public static function init(): void {
 		add_filter( 'forwp_social_article_body', array( self::class, 'filter_article_body' ), 10, 3 );
 		add_action( 'rest_api_init', array( self::class, 'register_rest_field' ) );
+		add_filter( 'wp_insert_post_data', array( self::class, 'keep_png_on_update' ), 20, 2 );
+	}
+
+	/** Mermaid comment with a text about the diagram: “%% caption: …”. */
+	private const META_LINE = '/^\s*%%\s*(title|caption|description)\s*:\s*(.+?)\s*$/i';
+
+	/**
+	 * Title, caption and description written in the Mermaid source (Markdown authors have no block fields).
+	 *
+	 * @param string $code Mermaid source.
+	 * @return array{title: string, caption: string, description: string}
+	 */
+	public static function source_texts( string $code ): array {
+		$out = array(
+			'title'       => '',
+			'caption'     => '',
+			'description' => '',
+		);
+		foreach ( preg_split( '/\R/', $code ) ?: array() as $line ) {
+			if ( preg_match( self::META_LINE, $line, $m ) ) {
+				$out[ strtolower( $m[1] ) ] = $m[2];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * An import writes the post again without pngId: take back the PNG rendered for the same source in this post.
+	 *
+	 * @param array<string, mixed> $data    Slashed post data.
+	 * @param array<string, mixed> $postarr Raw post array.
+	 * @return array<string, mixed>
+	 */
+	public static function keep_png_on_update( $data, $postarr ) {
+		$post_id = absint( $postarr['ID'] ?? 0 );
+		$content = wp_unslash( (string) ( $data['post_content'] ?? '' ) );
+		if ( $post_id <= 0 || false === strpos( $content, 'wp:forwp/diagram' ) || 'revision' === ( $data['post_type'] ?? '' ) ) {
+			return $data;
+		}
+
+		$known = array();
+		foreach ( get_posts(
+			array(
+				'post_type'   => 'attachment',
+				'post_status' => 'inherit',
+				'post_parent' => $post_id,
+				'numberposts' => 200,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
+				'meta_key'    => self::META_HASH, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			)
+		) as $png_id ) {
+			$known[ (string) get_post_meta( $png_id, self::META_HASH, true ) ] = (int) $png_id;
+		}
+		if ( empty( $known ) ) {
+			return $data;
+		}
+
+		$changed = false;
+		$walk    = static function ( array $blocks ) use ( &$walk, $known, &$changed ): array {
+			foreach ( $blocks as $i => $block ) {
+				if ( 'forwp/diagram' === ( $block['blockName'] ?? '' ) && empty( $block['attrs']['pngId'] ) ) {
+					$png_id = $known[ self::hash( (string) ( $block['attrs']['code'] ?? '' ) ) ] ?? 0;
+					if ( $png_id > 0 ) {
+						$blocks[ $i ]['attrs']['pngId'] = $png_id;
+						$changed                        = true;
+					}
+				}
+				if ( ! empty( $block['innerBlocks'] ) ) {
+					$blocks[ $i ]['innerBlocks'] = $walk( $block['innerBlocks'] );
+				}
+			}
+			return $blocks;
+		};
+		$blocks = $walk( parse_blocks( $content ) );
+		if ( $changed ) {
+			$data['post_content'] = wp_slash( serialize_blocks( $blocks ) );
+		}
+
+		return $data;
 	}
 
 	/**
@@ -36,6 +121,8 @@ class Diagram_Images {
 	public static function normalize_code( string $code ): string {
 		$code  = str_replace( array( "\r\n", "\r" ), "\n", $code );
 		$lines = array_map( 'rtrim', explode( "\n", $code ) );
+		// Texts about the diagram don't change the picture.
+		$lines = preg_grep( self::META_LINE, $lines, PREG_GREP_INVERT );
 
 		return trim( implode( "\n", $lines ) );
 	}
@@ -56,6 +143,11 @@ class Diagram_Images {
 		$stored = (string) get_post_meta( $png_id, self::META_HASH, true );
 		// PNGs saved before the hash existed are trusted: the editor re-saves them on change.
 		if ( '' !== $stored && '' !== $hash && $stored !== $hash ) {
+			return self::STATUS_STALE;
+		}
+		// Brand mark switched on or the logo changed. Switched off: old PNGs stay.
+		$brand = Diagram_Settings::watermark()['key'] ?? '';
+		if ( '' !== $brand && (string) get_post_meta( $png_id, self::META_BRAND, true ) !== $brand ) {
 			return self::STATUS_STALE;
 		}
 
@@ -151,12 +243,15 @@ class Diagram_Images {
 			$image  = self::image_data( $png_id );
 			$status = self::status( $png_id, $hash );
 
+			$texts = self::source_texts( $code );
 			$title = trim( (string) ( $attrs['title'] ?? '' ) );
+			$title = '' !== $title ? $title : $texts['title'];
 			if ( '' === $title ) {
 				$title = '' !== $heading ? $heading . ( $under > 1 ? ' (' . $under . ')' : '' ) : $post_title;
 			}
 
 			$description = trim( (string) ( $attrs['description'] ?? '' ) );
+			$description = '' !== $description ? $description : $texts['description'];
 			if ( '' === $description ) {
 				$prev        = $seq[ $i - 1 ] ?? null;
 				$next        = $seq[ $i + 1 ] ?? null;
@@ -173,7 +268,7 @@ class Diagram_Images {
 				'theme'       => (string) ( $attrs['theme'] ?? 'auto' ),
 				'title'       => $title,
 				'description' => $description,
-				'caption'     => trim( (string) ( $attrs['caption'] ?? '' ) ),
+				'caption'     => trim( (string) ( $attrs['caption'] ?? '' ) ) ?: $texts['caption'],
 				'pngId'       => self::STATUS_MISSING === $status ? 0 : $png_id,
 				'pngUrl'      => self::STATUS_MISSING === $status ? '' : $image['url'],
 				'width'       => $image['width'],
