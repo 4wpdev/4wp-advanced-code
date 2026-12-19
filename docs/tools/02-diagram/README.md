@@ -18,6 +18,18 @@ Block `forwp/diagram` ("4WP Diagram"). Module option `forwp_ac_module_diagrams`.
 - File name: post title + diagram title (Cyrillic transliterated).
 - **Page**: under the figure — description + link to the PNG, `data-forwp-png-url`. Option "Show description and PNG link" (default on); off = `screen-reader-text`, still in the HTML for agents.
 
+## Checklist: change the logo on diagram PNGs
+
+The plugin has no logo field of its own. It takes the site logo (option `site_logo`), else the theme's `custom_logo`, else the site icon; with none of them it writes the site name.
+
+- [ ] Change the logo: Appearance → Editor → header → Site Logo block → Replace → Save. This changes the logo of the whole site, not only of the diagrams.
+- [ ] The logo file is in the Media Library of the same site (a file from another domain is skipped).
+- [ ] 4WP Adv. Code → Diagrams → "Logo on diagram images (Site Identity)" is on → Save settings.
+- [ ] Same page → "Generate missing PNGs". After a logo change the old PNGs count as stale and are redrawn. Keep the tab open until it ends.
+- [ ] Open one new PNG and check the logo at the bottom right.
+
+The logo is only on the PNG. The live diagram on the page (SVG) has none. Turning the option off does not redraw old PNGs.
+
 ## Cross-posting (4WP Social ≥ 0.10.0)
 
 Filter `forwp_social_article_body` replaces ```` ```mermaid ```` fences (and untagged Mermaid fences) with `![description](png-url)` + caption. The fence is matched to the post's diagram block by source hash. No ready PNG → `WP_Error` (409): API posting stops, the extension gets the error text.

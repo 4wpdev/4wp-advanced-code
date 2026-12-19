@@ -93,7 +93,9 @@ export function asWizards( data ) {
 }
 
 export function fetchWizard( restUrl ) {
-	return fetch( restUrl, { credentials: 'same-origin' } ).then( ( response ) => {
+	const nonce = window.forwpAdvancedCodeIde?.nonce;
+	const headers = nonce ? { 'X-WP-Nonce': nonce } : {};
+	return fetch( restUrl, { credentials: 'same-origin', headers } ).then( ( response ) => {
 		if ( ! response.ok ) {
 			throw new Error( 'wizard-http' );
 		}

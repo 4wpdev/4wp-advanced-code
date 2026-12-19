@@ -425,6 +425,8 @@ class Ide_Rest {
 		return array(
 			'restBase' => esc_url_raw( rest_url( 'forwp-advanced-code/v1/ide/hooks' ) ),
 			'restSet'  => esc_url_raw( rest_url( 'forwp-advanced-code/v1/ide/hooks-set' ) ),
+			// Cookie auth for REST: logged-in users see practice of draft lessons.
+			'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 			'labels'   => array(
 				'back'         => __( 'Back', '4wp-advanced-code' ),
 				'next'         => __( 'Next', '4wp-advanced-code' ),
