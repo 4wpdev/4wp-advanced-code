@@ -1,0 +1,6 @@
+{
+	"title": "WordPress database playground",
+	"description": "A training shop: 12 core tables, WooCommerce orders and leftovers of deleted plugins. Read, change and break it.",
+	"database": "wordpress-training",
+	"starter": "-- What is stored in wp_posts?\nSELECT post_type, post_status, COUNT(*) AS n\nFROM wp_posts\nGROUP BY post_type, post_status\nORDER BY n DESC;"
+}

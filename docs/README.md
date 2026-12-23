@@ -13,6 +13,7 @@ It started as one thing: a wrapper over `core/code` (August 2025, "weekend chall
 | 4 | [IDE Wizard](tools/04-ide-wizard/README.md) | `forwp-advanced-code/ide` | `forwp_ac_module_ide` | In repo (2.x), not on WP.org |
 | 5 | [REST Client (Postman-style)](tools/05-rest-client/README.md) | — | — | Planned (later, decision 2026-11-19) |
 | 6 | [GraphQL Terminal](tools/06-graphql-terminal/README.md) | `forwp-advanced-code/graphql` | `forwp_ac_module_graphql` | In repo (2.x), MVP |
+| 7 | [SQL Terminal](tools/07-sql-terminal/README.md) | `forwp-advanced-code/sql` | `forwp_ac_module_sql` | In repo, not released |
 
 ## Tool ↔ courses (LMS4WP)
 
@@ -24,6 +25,7 @@ It started as one thing: a wrapper over `core/code` (August 2025, "weekend chall
 | IDE Wizard | `woocommerce-development`, `php-for-wordpress-developers` (hooks practice) |
 | REST Client | `rest-api-for-wordpress-developers` |
 | GraphQL Terminal | `graphql-for-wordpress-developers` |
+| SQL Terminal | `wordpress-database-architecture` |
 
 ## Shared rules
 

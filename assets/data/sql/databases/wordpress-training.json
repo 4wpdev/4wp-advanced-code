@@ -1,0 +1,158 @@
+{
+	"name": "wordpress",
+	"now": "2026-12-01 12:00:00",
+	"tables": {
+		"wp_users": {
+			"rows": [
+				{"ID": 1, "user_login": "admin", "user_nicename": "admin", "user_email": "admin@shop.example", "display_name": "Admin", "user_registered": "2021-03-01 09:00:00"},
+				{"ID": 2, "user_login": "olena", "user_nicename": "olena", "user_email": "olena@shop.example", "display_name": "Olena", "user_registered": "2021-04-12 10:20:00"},
+				{"ID": 3, "user_login": "marko", "user_nicename": "marko", "user_email": "marko@shop.example", "display_name": "Marko", "user_registered": "2022-01-20 08:15:00"}
+			],
+			"generate": [
+				{"count": 397, "set": {"ID": {"seq": 4}, "user_login": "customer{ID}", "user_nicename": "customer{ID}", "user_email": "customer{ID}@mail.example", "display_name": "Customer {ID}", "user_registered": {"date": ["2022-02-01", "2026-11-30"]}}}
+			]
+		},
+		"wp_usermeta": {
+			"rows": [
+				{"user_id": 1, "meta_key": "wp_capabilities", "meta_value": "a:1:{s:13:\"administrator\";b:1;}"},
+				{"user_id": 2, "meta_key": "wp_capabilities", "meta_value": "a:1:{s:6:\"editor\";b:1;}"},
+				{"user_id": 3, "meta_key": "wp_capabilities", "meta_value": "a:1:{s:6:\"author\";b:1;}"}
+			],
+			"generate": [
+				{"count": 1588, "set": {"user_id": {"seq": 4, "every": 4}, "meta_key": {"cycle": ["wp_capabilities", "billing_city", "billing_country", "last_update"]}, "meta_value": {"by": "meta_key", "map": {"wp_capabilities": "a:1:{s:8:\"customer\";b:1;}", "billing_city": {"pick": [["Kyiv", 4], ["Lviv", 3], ["Lutsk", 1], ["Warsaw", 2]]}, "billing_country": {"pick": [["UA", 8], ["PL", 2]]}, "last_update": {"int": [1700000000, 1764500000]}}}}}
+			]
+		},
+		"wp_posts": {
+			"rows": [
+				{"ID": 1, "post_type": "page", "post_status": "publish", "post_title": "Home", "post_name": "home", "post_author": 1, "post_date": "2021-03-01 10:00:00", "post_content": "<p>Home</p>"},
+				{"ID": 2, "post_type": "page", "post_status": "publish", "post_title": "About", "post_name": "about", "post_author": 1, "post_date": "2021-03-02 10:00:00", "post_content": "<p>About</p>"},
+				{"ID": 3, "post_type": "page", "post_status": "publish", "post_title": "Contact", "post_name": "contact", "post_author": 1, "post_date": "2021-03-03 10:00:00", "post_content": "<p>Contact</p>"},
+				{"ID": 4, "post_type": "page", "post_status": "publish", "post_title": "Shop", "post_name": "shop", "post_author": 1, "post_date": "2021-03-04 10:00:00", "post_content": "<p>Shop</p>"},
+				{"ID": 5, "post_type": "page", "post_status": "publish", "post_title": "Cart", "post_name": "cart", "post_author": 1, "post_date": "2021-03-05 10:00:00", "post_content": "<p>Cart</p>"},
+				{"ID": 6, "post_type": "page", "post_status": "publish", "post_title": "Checkout", "post_name": "checkout", "post_author": 1, "post_date": "2021-03-06 10:00:00", "post_content": "<p>Checkout</p>"},
+				{"ID": 7, "post_type": "page", "post_status": "publish", "post_title": "My account", "post_name": "my-account", "post_author": 1, "post_date": "2021-03-07 10:00:00", "post_content": "<p>My account</p>"},
+				{"ID": 8, "post_type": "page", "post_status": "publish", "post_title": "Blog", "post_name": "blog", "post_author": 1, "post_date": "2021-03-08 10:00:00", "post_content": "<p>Blog</p>"},
+				{"ID": 9, "post_type": "page", "post_status": "publish", "post_title": "Delivery and returns", "post_name": "delivery-and-returns", "post_author": 1, "post_date": "2021-03-09 10:00:00", "post_content": "<p>Delivery and returns</p>"},
+				{"ID": 10, "post_type": "page", "post_status": "publish", "post_title": "Privacy policy", "post_name": "privacy-policy", "post_author": 1, "post_date": "2021-03-01 10:00:00", "post_content": "<p>Privacy policy</p>"}
+			],
+			"generate": [
+				{"count": 240, "set": {"ID": {"seq": 101}, "post_type": "post", "post_status": {"pick": [["publish", 9], ["draft", 1]]}, "post_title": {"cycle": ["How to set up a small desk {i}", "Paper that does not bleed {i}", "Lamp test: week {i}", "Shop news {i}"]}, "post_name": "article-{i}", "post_author": {"pick": [[2, 6], [3, 3], [1, 1]]}, "post_date": {"date": ["2021-05-01", "2026-11-30"]}, "post_content": {"bytes": [900, 2600]}}},
+				{"count": 800, "set": {"ID": {"seq": 1001}, "post_type": "product", "post_status": {"pick": [["publish", 19], ["draft", 1]]}, "post_title": {"cycle": ["Notebook No. {i}", "Pen No. {i}", "Lamp No. {i}", "Desk No. {i}", "Chair No. {i}", "Box No. {i}"]}, "post_name": "product-{i}", "post_author": 1, "post_date": {"date": ["2021-06-01", "2026-10-31"]}, "post_content": {"bytes": [200, 700]}}},
+				{"count": 600, "set": {"ID": {"seq": 2001}, "post_type": "attachment", "post_status": "inherit", "post_title": "photo-{i}", "post_name": "photo-{i}", "post_author": 1, "post_parent": {"seq": 1001}, "post_mime_type": "image/jpeg", "post_date": {"date": ["2021-06-01", "2026-10-31"]}}},
+				{"count": 2400, "set": {"ID": {"seq": 3001}, "post_type": "revision", "post_status": "inherit", "post_title": "Revision of article", "post_parent": {"seq": 101, "every": 10}, "post_name": "{post_parent}-revision-v1", "post_author": 2, "post_date": {"date": ["2021-05-01", "2026-11-30"]}, "post_content": {"bytes": [900, 2600]}}},
+				{"count": 1500, "set": {"ID": {"seq": 6001}, "post_type": "shop_order", "post_status": {"pick": [["wc-completed", 7], ["wc-processing", 1], ["wc-cancelled", 1], ["wc-refunded", 1]], "same": "status"}, "post_title": "Order {ID}", "post_name": "order-{ID}", "post_author": 1, "post_date": {"date": ["2023-01-01", "2026-11-30"], "same": "date_created_gmt"}}}
+			]
+		},
+		"wp_postmeta": {
+			"generate": [
+				{"count": 4800, "set": {"post_id": {"seq": 1001, "every": 6}, "meta_key": {"cycle": ["_price", "_sku", "_stock", "_stock_status", "_thumbnail_id", "total_sales"]}, "meta_value": {"by": "meta_key", "map": {"_price": {"decimal": [3, 240, 2]}, "_sku": "SKU-{post_id}", "_stock": {"int": [0, 90]}, "_stock_status": {"pick": [["instock", 9], ["outofstock", 1]]}, "_thumbnail_id": {"int": [2001, 2600]}, "total_sales": {"int": [0, 400]}}}}},
+				{"count": 1200, "set": {"post_id": {"seq": 2001, "every": 2}, "meta_key": {"cycle": ["_wp_attached_file", "_wp_attachment_metadata"]}, "meta_value": {"by": "meta_key", "map": {"_wp_attached_file": "2026/photo-{post_id}.jpg", "_wp_attachment_metadata": {"bytes": [300, 900]}}}}},
+				{"count": 6000, "set": {"post_id": {"seq": 6001, "every": 4}, "meta_key": {"cycle": ["_order_total", "_customer_user", "_billing_email", "_payment_method"]}, "meta_value": {"by": "meta_key", "map": {"_order_total": {"decimal": [8, 420, 2], "same": "total_amount", "every": 4}, "_customer_user": {"int": [4, 400], "same": "customer_id", "every": 4}, "_billing_email": "buyer{post_id}@mail.example", "_payment_method": {"pick": [["card", 7], ["cod", 3]], "same": "payment_method", "every": 4}}}}},
+				{"count": 480, "set": {"post_id": {"seq": 101, "every": 2}, "meta_key": {"cycle": ["_edit_last", "_yoast_wpseo_focuskw"]}, "meta_value": {"by": "meta_key", "map": {"_edit_last": "2", "_yoast_wpseo_focuskw": "desk setup"}}}},
+				{"count": 1300, "set": {"post_id": {"seq": 9001}, "meta_key": {"pick": [["_old_plugin_score", 7], ["_old_slider_id", 3]]}, "meta_value": {"int": [1, 100]}}}
+			]
+		},
+		"wp_options": {
+			"rows": [
+				{"option_name": "siteurl", "option_value": "https://shop.example", "autoload": "yes"},
+				{"option_name": "home", "option_value": "https://shop.example", "autoload": "yes"},
+				{"option_name": "blogname", "option_value": "Example Shop", "autoload": "yes"},
+				{"option_name": "blogdescription", "option_value": "Things for a quiet desk", "autoload": "yes"},
+				{"option_name": "admin_email", "option_value": "admin@shop.example", "autoload": "yes"},
+				{"option_name": "posts_per_page", "option_value": "10", "autoload": "yes"},
+				{"option_name": "template", "option_value": "storefront", "autoload": "yes"},
+				{"option_name": "stylesheet", "option_value": "storefront-child", "autoload": "yes"},
+				{"option_name": "db_version", "option_value": "58975", "autoload": "yes"},
+				{"option_name": "permalink_structure", "option_value": "/%postname%/", "autoload": "yes"},
+				{"option_name": "show_on_front", "option_value": "page", "autoload": "yes"},
+				{"option_name": "page_on_front", "option_value": "2", "autoload": "yes"},
+				{"option_name": "users_can_register", "option_value": "0", "autoload": "yes"},
+				{"option_name": "timezone_string", "option_value": "Europe/Kyiv", "autoload": "yes"},
+				{"option_name": "active_plugins", "option_value": "a:2:{i:0;s:27:\"woocommerce/woocommerce.php\";i:1;s:19:\"seo-tools/index.php\";}", "autoload": "yes"}
+			],
+			"generate": [
+				{"count": 1, "set": {"option_name": "page_layout_cache", "option_value": {"bytes": [180000, 180000]}, "autoload": "on"}},
+				{"count": 1, "set": {"option_name": "old_slider_settings", "option_value": {"bytes": [96000, 96000]}, "autoload": "yes"}},
+				{"count": 1, "set": {"option_name": "seo_redirects_map", "option_value": {"bytes": [64000, 64000]}, "autoload": "auto-on"}},
+				{"count": 1, "set": {"option_name": "forwp_import_log", "option_value": {"bytes": [210000, 210000]}, "autoload": "off"}},
+				{"count": 1, "set": {"option_name": "cron", "option_value": {"bytes": [14000, 14000]}, "autoload": "on"}},
+				{"count": 1, "set": {"option_name": "rewrite_rules", "option_value": {"bytes": [38000, 38000]}, "autoload": "on"}},
+				{"count": 60, "set": {"option_name": "widget_block_{i}", "option_value": {"bytes": [40, 900]}, "autoload": "yes"}},
+				{"count": 48, "set": {"option_name": "seo_tools_setting_{i}", "option_value": {"bytes": [20, 400]}, "autoload": {"cycle": ["yes", "no"]}}},
+				{"count": 140, "set": {"option_name": "_transient_feed_{i}", "option_value": {"bytes": [300, 2500]}, "autoload": "off"}},
+				{"count": 140, "set": {"option_name": "_transient_timeout_feed_{i}", "option_value": {"int": [1760000000, 1766000000]}, "autoload": "off"}},
+				{"count": 24, "set": {"option_name": "forwp_notes_{i}", "option_value": {"bytes": [20, 200]}, "autoload": "off"}},
+				{"count": 1, "set": {"option_name": "shop_delivery_zones", "option_value": {"bytes": [52000, 52000]}, "autoload": "auto"}},
+				{"count": 12, "set": {"option_name": "shop_sync_setting_{i}", "option_value": {"bytes": [20, 400]}, "autoload": "auto"}},
+				{"count": 1, "set": {"option_name": "shop_catalog_export", "option_value": {"bytes": [165000, 165000]}, "autoload": "auto-off"}},
+				{"count": 1, "set": {"option_name": "widget_old_slider", "option_value": {"bytes": [600, 600]}, "autoload": "yes"}}
+			]
+		},
+		"wp_terms": {
+			"rows": [
+				{"term_id": 1, "name": "Uncategorized", "slug": "uncategorized"},
+				{"term_id": 2, "name": "News", "slug": "news"},
+				{"term_id": 3, "name": "Guides", "slug": "guides"},
+				{"term_id": 4, "name": "Reviews", "slug": "reviews"},
+				{"term_id": 5, "name": "Company", "slug": "company"},
+				{"term_id": 6, "name": "Notebooks", "slug": "notebooks"},
+				{"term_id": 7, "name": "Pens", "slug": "pens"},
+				{"term_id": 8, "name": "Lamps", "slug": "lamps"},
+				{"term_id": 9, "name": "Desks", "slug": "desks"},
+				{"term_id": 10, "name": "Chairs", "slug": "chairs"},
+				{"term_id": 11, "name": "Storage", "slug": "storage"}
+			]
+		},
+		"wp_term_taxonomy": {
+			"rows": [
+				{"term_taxonomy_id": 1, "term_id": 1, "taxonomy": "category", "count": 0},
+				{"term_taxonomy_id": 2, "term_id": 2, "taxonomy": "category", "count": 60},
+				{"term_taxonomy_id": 3, "term_id": 3, "taxonomy": "category", "count": 60},
+				{"term_taxonomy_id": 4, "term_id": 4, "taxonomy": "category", "count": 60},
+				{"term_taxonomy_id": 5, "term_id": 5, "taxonomy": "category", "count": 60},
+				{"term_taxonomy_id": 6, "term_id": 6, "taxonomy": "product_cat", "count": 134},
+				{"term_taxonomy_id": 7, "term_id": 7, "taxonomy": "product_cat", "count": 134},
+				{"term_taxonomy_id": 8, "term_id": 8, "taxonomy": "product_cat", "count": 133},
+				{"term_taxonomy_id": 9, "term_id": 9, "taxonomy": "product_cat", "count": 133},
+				{"term_taxonomy_id": 10, "term_id": 10, "taxonomy": "product_cat", "count": 133},
+				{"term_taxonomy_id": 11, "term_id": 11, "taxonomy": "product_cat", "count": 133}
+			]
+		},
+		"wp_term_relationships": {
+			"generate": [
+				{"count": 240, "set": {"object_id": {"seq": 101}, "term_taxonomy_id": {"cycle": [2, 3, 4, 5]}}},
+				{"count": 800, "set": {"object_id": {"seq": 1001}, "term_taxonomy_id": {"cycle": [6, 7, 8, 9, 10, 11]}}}
+			]
+		},
+		"wp_termmeta": {
+			"generate": [
+				{"count": 6, "set": {"term_id": {"seq": 6}, "meta_key": "thumbnail_id", "meta_value": {"int": [2001, 2600]}}}
+			]
+		},
+		"wp_comments": {
+			"generate": [
+				{"count": 900, "set": {"comment_post_ID": {"int": [101, 340]}, "comment_author": "Reader {i}", "comment_author_email": "reader{i}@mail.example", "comment_date": {"date": ["2021-06-01", "2026-11-30"]}, "comment_date_gmt": "{comment_date}", "comment_content": "Thank you, this helped.", "comment_approved": {"pick": [["1", 7], ["0", 1], ["spam", 4]]}, "comment_type": {"pick": [["comment", 9], ["review", 1]]}}}
+			]
+		},
+		"wp_commentmeta": {
+			"generate": [
+				{"count": 90, "set": {"comment_id": {"seq": 1, "step": 10}, "meta_key": "rating", "meta_value": {"int": [3, 5]}}}
+			]
+		},
+		"wp_actionscheduler_actions": {
+			"generate": [
+				{"count": 3000, "set": {"hook": {"pick": [["wc_send_order_email", 5], ["shop_sync_stock", 6], ["old_plugin_ping", 9]]}, "status": {"pick": [["complete", 12], ["failed", 2], ["pending", 1]]}, "scheduled_date_gmt": {"date": ["2026-10-01", "2026-12-01"]}, "scheduled_date_local": "{scheduled_date_gmt}", "args": "[{i}]", "group_id": {"int": [1, 3]}, "attempts": 1}}
+			]
+		},
+		"wp_wc_orders": {
+			"generate": [
+				{"count": 1500, "set": {"id": {"seq": 6001}, "status": {"pick": [["wc-completed", 7], ["wc-processing", 1], ["wc-cancelled", 1], ["wc-refunded", 1]]}, "currency": "UAH", "type": "shop_order", "total_amount": {"decimal": [8, 420, 2]}, "tax_amount": "0", "customer_id": {"int": [4, 400]}, "billing_email": "buyer{id}@mail.example", "date_created_gmt": {"date": ["2023-01-01", "2026-11-30"]}, "payment_method": {"pick": [["card", 7], ["cod", 3]]}}}
+			]
+		},
+		"wp_statistics_pages": {
+			"generate": [
+				{"count": 2500, "set": {"uri": {"cycle": ["/", "/shop/", "/blog/", "/cart/", "/product-{i}/"]}, "type": "page", "date": {"date": ["2023-01-01", "2024-06-30"]}, "count": {"int": [1, 60]}, "id": {"int": [1, 900]}}}
+			]
+		}
+	}
+}

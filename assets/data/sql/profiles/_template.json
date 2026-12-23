@@ -1,0 +1,26 @@
+{
+	"title": "Shown in the title bar and in the block settings",
+	"description": "One or two sentences. No steps = free playground.",
+	"database": "wordpress-training",
+	"starter": "SELECT 1;",
+	"setup": "-- SQL that runs before every step (optional)",
+	"steps": [
+		{
+			"id": "short-id",
+			"title": "What to do",
+			"hint": "The task.",
+			"body": "Extra explanation (optional).",
+			"setup": "-- SQL that prepares the data of this step (optional; every step starts from the original data)",
+			"starter": "SELECT ",
+			"check": {
+				"must": [ { "result": "solution", "ordered": true, "hint": "Shown when the rule fails." } ],
+				"must_not": [ { "text": "SELECT *", "hint": "Name the columns." } ]
+			},
+			"feedback_wrong": "Optional line before the hints.",
+			"feedback_correct": "What the learner should notice.",
+			"reveal_after_attempts": 2,
+			"solution": "SELECT 1;"
+		}
+	],
+	"completion": { "perfect": [ "…" ], "optimize": [ "…" ], "next": [ { "label": "…", "url": "https://…" } ] }
+}

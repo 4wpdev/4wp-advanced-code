@@ -486,6 +486,17 @@ class Settings {
 				'code'    => "query {\n  posts(first: 3) {\n    nodes { title uri }\n  }\n}",
 				'enabled' => Modules::is_graphql_enabled(),
 			),
+			'sql'      => array(
+				'title'   => __( 'SQL Terminal', '4wp-advanced-code' ),
+				'lead'    => __( 'Practise MySQL queries on a training WordPress database: results, error codes, EXPLAIN, indexes and changes that Reset takes back. The site database is never touched.', '4wp-advanced-code' ),
+				'steps'   => array(
+					__( 'Insert → 4WP SQL Terminal.', '4wp-advanced-code' ),
+					__( 'Choose a profile: a free playground or a step-by-step challenge.', '4wp-advanced-code' ),
+					__( 'Learners press Run (Ctrl/Cmd + Enter) or Explain; everything runs in the browser.', '4wp-advanced-code' ),
+				),
+				'code'    => "SELECT post_type, COUNT(*) AS n\nFROM wp_posts\nGROUP BY post_type;",
+				'enabled' => Modules::is_sql_enabled(),
+			),
 		);
 	}
 

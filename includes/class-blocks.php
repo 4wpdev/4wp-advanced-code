@@ -20,6 +20,7 @@ class Blocks {
 		add_action( 'init', array( self::class, 'register_blocks' ), 20 );
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'localize_diagram_editor' ) );
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'localize_graphql_editor' ) );
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'localize_sql_editor' ) );
 	}
 
 	/**
@@ -78,6 +79,33 @@ class Blocks {
 	}
 
 	/**
+	 * Pass the SQL profile list to the block editor.
+	 */
+	public static function localize_sql_editor(): void {
+		if ( ! Modules::is_sql_enabled() ) {
+			return;
+		}
+
+		$handle = function_exists( 'generate_block_asset_handle' )
+			? generate_block_asset_handle( 'forwp-advanced-code/sql', 'editorScript' )
+			: 'forwp-advanced-code-sql-editor-script';
+
+		if ( ! wp_script_is( $handle, 'registered' ) && ! wp_script_is( $handle, 'enqueued' ) ) {
+			return;
+		}
+
+		wp_add_inline_script(
+			$handle,
+			'window.forwpAdvancedCodeSql = ' . wp_json_encode(
+				array(
+					'profiles' => Sql_Profiles::list_profiles(),
+				)
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
 	 * Registers compiled blocks under build/blocks/{component}/block.json.
 	 */
 	public static function register_blocks(): void {
@@ -116,6 +144,10 @@ class Blocks {
 
 			if ( 'graphql' === $block_name ) {
 				$args['render_callback'] = array( Blocks\Graphql_Block_Render::class, 'render' );
+			}
+
+			if ( 'sql' === $block_name ) {
+				$args['render_callback'] = array( Blocks\Sql_Block_Render::class, 'render' );
 			}
 
 			register_block_type( $block_folder, $args );

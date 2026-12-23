@@ -32,6 +32,55 @@ class Diagram_Images {
 		add_filter( 'forwp_social_article_body', array( self::class, 'filter_article_body' ), 10, 3 );
 		add_action( 'rest_api_init', array( self::class, 'register_rest_field' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'keep_png_on_update' ), 20, 2 );
+		add_filter( 'wpseo_sitemap_urlimages', array( self::class, 'add_sitemap_images' ), 10, 2 );
+	}
+
+	/**
+	 * Whether a visitor may get the diagrams of a post (REST, GraphQL, sitemap).
+	 *
+	 * @param int      $post_id Post id.
+	 * @param int|null $user_id User id, 0 = guest, null = current user.
+	 */
+	public static function is_viewable( int $post_id, ?int $user_id = null ): bool {
+		$user_id = $user_id ?? get_current_user_id();
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+		if ( $user_id > 0 && user_can( $user_id, 'edit_post', $post_id ) ) {
+			return true;
+		}
+
+		/**
+		 * Lets a membership / LMS plugin close the diagrams together with the content.
+		 *
+		 * @param bool $viewable Default: public post without a password.
+		 * @param int  $post_id  Post id.
+		 * @param int  $user_id  User id (0 = guest).
+		 */
+		return (bool) apply_filters( 'forwp_ac_diagrams_viewable', is_post_publicly_viewable( $post ) && ! post_password_required( $post ), $post_id, $user_id );
+	}
+
+	/**
+	 * Yoast reads images from post_content; a diagram block has none there.
+	 *
+	 * @param mixed $images  List of array{src: string}.
+	 * @param mixed $post_id Post id.
+	 * @return mixed
+	 */
+	public static function add_sitemap_images( $images, $post_id = 0 ) {
+		$post_id = absint( $post_id );
+		if ( ! is_array( $images ) || ! Modules::is_diagrams_enabled() || ! self::is_viewable( $post_id, 0 ) ) {
+			return $images;
+		}
+		$known = wp_list_pluck( $images, 'src' );
+		foreach ( self::collect( (string) get_post_field( 'post_content', $post_id ), $post_id ) as $item ) {
+			if ( '' !== $item['pngUrl'] && ! in_array( $item['pngUrl'], $known, true ) ) {
+				$images[] = array( 'src' => $item['pngUrl'] );
+				$known[]  = $item['pngUrl'];
+			}
+		}
+		return $images;
 	}
 
 	/** Mermaid comment with a text about the diagram: “%% caption: …”. */
@@ -247,7 +296,7 @@ class Diagram_Images {
 			$title = trim( (string) ( $attrs['title'] ?? '' ) );
 			$title = '' !== $title ? $title : $texts['title'];
 			if ( '' === $title ) {
-				$title = '' !== $heading ? $heading . ( $under > 1 ? ' (' . $under . ')' : '' ) : $post_title;
+				$title = self::context_title( $heading, $post_title ) . ( '' !== $heading && $under > 1 ? ' (' . $under . ')' : '' );
 			}
 
 			$description = trim( (string) ( $attrs['description'] ?? '' ) );
@@ -257,7 +306,10 @@ class Diagram_Images {
 				$next        = $seq[ $i + 1 ] ?? null;
 				$description = is_array( $prev ) && 'text' === $prev['type'] ? $prev['text']
 					: ( is_array( $next ) && 'text' === $next['type'] ? $next['text'] : self::describe_code( $code ) );
-				$description = self::shorten( $description );
+				// “…in this order:” announces the picture: finish the sentence with what is in it.
+				$description = preg_match( '/:$/u', $description )
+					? self::shorten( rtrim( $description, ': ' ), 160 ) . '. ' . self::describe_code( $code )
+					: self::shorten( $description );
 			}
 
 			$item        = array(
@@ -282,6 +334,26 @@ class Diagram_Images {
 
 		$cache[ $key ] = $out;
 		return $out;
+	}
+
+	/**
+	 * Title from the heading above. A heading that only says “Diagram” names nothing: the post title does.
+	 */
+	private static function context_title( string $heading, string $post_title ): string {
+		if ( '' === $heading || '' === $post_title ) {
+			return '' !== $heading ? $heading : $post_title;
+		}
+		$key = trim( mb_strtolower( $heading ), " \t:.!" );
+		if ( in_array( $key, array( 'diagram', 'schema', 'scheme', 'схема', 'діаграма' ), true ) ) {
+			return $post_title;
+		}
+		/**
+		 * Headings that repeat from post to post: the post title is added in front.
+		 *
+		 * @param list<string> $headings Lowercase headings.
+		 */
+		$common = (array) apply_filters( 'forwp_ac_diagram_common_headings', array( 'key concepts', 'the idea in one picture', 'course path', 'overview', 'how it works' ) );
+		return in_array( $key, $common, true ) ? $post_title . ' — ' . $heading : $heading;
 	}
 
 	/**
@@ -383,6 +455,21 @@ class Diagram_Images {
 			$labels = array_merge( $m[1], $m[2] );
 		} elseif ( 'erdiagram' === $first && preg_match_all( '/^\s*([A-Za-z][\w-]*)\s+[|}o][|o{]?--[|o{]{0,2}\s+([A-Za-z][\w-]*)/m', $code, $m ) ) {
 			$labels = array_merge( $m[1], $m[2] );
+		} elseif ( 0 === strpos( $first, 'statediagram' ) && preg_match_all( '/^\s*(\S+)\s*-->\s*([^\s:]+)/m', $code, $m, PREG_SET_ORDER ) ) {
+			// States in the order of the transitions; "[*]" is only the start / end mark.
+			foreach ( $m as $row ) {
+				array_push( $labels, $row[1], $row[2] );
+			}
+			$labels = array_map(
+				static function ( string $label ): string {
+					return str_replace( '_', ' ', $label );
+				},
+				array_diff( $labels, array( '[*]' ) )
+			);
+		} elseif ( 'gitgraph' === rtrim( $first, ':' ) && preg_match_all( '/^\s*(?:branch\s+"?([^"\s]+)"?|commit\s.*?id:\s*"([^"]+)")/m', $code, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $row ) {
+				$labels[] = '' !== $row[1] ? $row[1] : $row[2];
+			}
 		}
 		if ( ! empty( $labels ) ) {
 			$labels = array_values( array_unique( array_map( 'trim', $labels ) ) );
@@ -437,7 +524,9 @@ class Diagram_Images {
 			$parts[] = self::slug( get_the_title( $post_id ) );
 		}
 		$slug = self::slug( $title );
-		if ( '' !== $slug && ! in_array( $slug, $parts, true ) ) {
+		if ( '' !== $slug && ! empty( $parts[0] ) && 0 === strpos( $slug, $parts[0] ) ) {
+			$parts = array( $slug ); // The title already starts with the post title.
+		} elseif ( '' !== $slug ) {
 			$parts[] = $slug;
 		}
 		$name = rtrim( mb_substr( implode( '-', array_filter( $parts ) ), 0, 90 ), '-' );
@@ -523,6 +612,9 @@ class Diagram_Images {
 			array(
 				'get_callback' => static function ( array $post ): array {
 					$id      = (int) ( $post['id'] ?? 0 );
+					if ( ! self::is_viewable( $id ) ) {
+						return array();
+					}
 					$content = (string) get_post_field( 'post_content', $id );
 					return array_map( array( self::class, 'public_item' ), self::collect( $content, $id ) );
 				},

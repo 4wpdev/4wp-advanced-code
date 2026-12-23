@@ -1,0 +1,102 @@
+{
+	"title": "Ask the database what is wrong",
+	"description": "From the first SELECT to the missing index: find where the data lives, what bloats it and which query reads too much.",
+	"database": "wordpress-training",
+	"steps": [
+		{
+			"id": "read",
+			"title": "Read the newest posts",
+			"hint": "Show ID and post_title of the 5 newest published posts (post_type = 'post').",
+			"body": "wp_posts holds pages, products and revisions too, so filter by post_type and post_status.",
+			"starter": "SELECT ID, post_title\nFROM wp_posts\n",
+			"check": { "must": [ { "result": "solution", "ordered": true, "hint": "Filter by post_type and post_status, sort by post_date from new to old, keep 5 rows." } ] },
+			"feedback_correct": "Look at the examined rows: the index type_status_date gives both the filter and the order.",
+			"solution": "SELECT ID, post_title\nFROM wp_posts\nWHERE post_type = 'post' AND post_status = 'publish'\nORDER BY post_date DESC\nLIMIT 5;"
+		},
+		{
+			"id": "error",
+			"title": "Read the error",
+			"hint": "Run the query, read the error and fix it.",
+			"body": "Error 1054 names the column and the clause. Open Tables to see the real column names.",
+			"starter": "SELECT ID, title\nFROM wp_posts\nWHERE post_type = 'page';",
+			"check": { "must": [ { "result": "solution", "hint": "The title column of wp_posts has a prefix, like the other columns." } ] },
+			"feedback_correct": "An error on a training database costs nothing.",
+			"solution": "SELECT ID, post_title\nFROM wp_posts\nWHERE post_type = 'page';"
+		},
+		{
+			"id": "meta",
+			"title": "Join a price from post meta",
+			"hint": "List ID, post_title and the _price of published products cheaper than 10.",
+			"body": "meta_value is text. Cast it to DECIMAL(10,2) before you compare.",
+			"starter": "SELECT p.ID, p.post_title, pm.meta_value AS price\nFROM wp_posts p\nJOIN wp_postmeta pm ON pm.post_id = p.ID\n",
+			"check": { "must": [ { "result": "solution", "hint": "Join only meta_key = '_price', then filter post_type, post_status and the cast value." } ] },
+			"feedback_correct": "One meta value = one join. Two values need two joins.",
+			"solution": "SELECT p.ID, p.post_title, pm.meta_value AS price\nFROM wp_posts p\nJOIN wp_postmeta pm ON pm.post_id = p.ID AND pm.meta_key = '_price'\nWHERE p.post_type = 'product' AND p.post_status = 'publish'\n  AND CAST(pm.meta_value AS DECIMAL(10,2)) < 10;"
+		},
+		{
+			"id": "autoload",
+			"title": "Find the heaviest options",
+			"hint": "Show option_name and LENGTH(option_value) AS bytes of the 5 largest options that load on every request.",
+			"body": "Autoloaded values are 'yes', 'on', 'auto-on' and 'auto'.",
+			"starter": "SELECT option_name, LENGTH(option_value) AS bytes\nFROM wp_options\n",
+			"check": { "must": [ { "result": "solution", "ordered": true, "hint": "Filter with autoload IN (…), sort by bytes from large to small, keep 5." } ] },
+			"feedback_correct": "old_slider_settings belongs to a plugin that is gone, and it is still loaded on every request.",
+			"solution": "SELECT option_name, LENGTH(option_value) AS bytes\nFROM wp_options\nWHERE autoload IN ('yes', 'on', 'auto-on', 'auto')\nORDER BY bytes DESC\nLIMIT 5;"
+		},
+		{
+			"id": "orphans",
+			"title": "Delete orphaned meta",
+			"hint": "Delete the rows of wp_postmeta whose post no longer exists. Count them with a SELECT first.",
+			"body": "Reset brings the data back.",
+			"starter": "SELECT COUNT(*)\nFROM wp_postmeta pm\nLEFT JOIN wp_posts p ON p.ID = pm.post_id\nWHERE p.ID IS NULL;",
+			"check": {
+				"must": [
+					{ "query": "SELECT COUNT(*) FROM wp_postmeta pm LEFT JOIN wp_posts p ON p.ID = pm.post_id WHERE p.ID IS NULL", "value": "0", "hint": "Orphaned rows are still there. Use DELETE pm FROM … with the same join." },
+					{ "query": "SELECT COUNT(*) FROM wp_postmeta", "value": "12480", "hint": "Rows of existing posts are gone too. Press Reset and keep the WHERE." }
+				]
+			},
+			"feedback_correct": "On a real site: a backup first, then the same SELECT, then DELETE.",
+			"solution": "DELETE pm\nFROM wp_postmeta pm\nLEFT JOIN wp_posts p ON p.ID = pm.post_id\nWHERE p.ID IS NULL;"
+		},
+		{
+			"id": "explain",
+			"title": "Ask for the plan",
+			"hint": "This query finds one product by SKU. Put EXPLAIN in front of it and run it.",
+			"body": "Look at type, key and rows. ALL means the whole table is read.",
+			"starter": "SELECT post_id\nFROM wp_postmeta\nWHERE meta_value = 'SKU-1200';",
+			"check": { "must": [ { "statement": "explain" }, { "plan": { "table": "wp_postmeta", "type": "ALL" } } ] },
+			"feedback_correct": "type = ALL, key = NULL: no index starts with meta_value, so every row is read.",
+			"solution": "EXPLAIN SELECT post_id\nFROM wp_postmeta\nWHERE meta_value = 'SKU-1200';"
+		},
+		{
+			"id": "rewrite",
+			"title": "Use the index you have",
+			"hint": "Get the same post_id, but let the query use the meta_key index.",
+			"body": "Name the key you look for: '_sku'.",
+			"starter": "SELECT post_id\nFROM wp_postmeta\nWHERE meta_value = 'SKU-1200';",
+			"check": { "must": [ { "result": "solution" }, { "examined_max": 1000, "hint": "The query still reads the whole table. Add a condition on meta_key." } ] },
+			"feedback_correct": "800 rows instead of 13,780: only the _sku rows are read.",
+			"solution": "SELECT post_id\nFROM wp_postmeta\nWHERE meta_key = '_sku' AND meta_value = 'SKU-1200';"
+		},
+		{
+			"id": "index",
+			"title": "Add the missing index",
+			"hint": "Create an index on meta_key and the first 32 characters of meta_value, then run the query again.",
+			"body": "Both columns need a prefix length: meta_key(191), meta_value(32).",
+			"starter": "-- CREATE INDEX … ON wp_postmeta (…);\n\nSELECT post_id\nFROM wp_postmeta\nWHERE meta_key = '_sku' AND meta_value = 'SKU-1200';",
+			"check": {
+				"must": [
+					{ "index": { "table": "wp_postmeta", "columns": [ "meta_key", "meta_value" ] } },
+					{ "statement": "select", "hint": "Run the SELECT after CREATE INDEX to see the difference." },
+					{ "examined_max": 5 }
+				]
+			},
+			"feedback_correct": "One row examined. An index also costs space and slows writes, so add it for a query you really run.",
+			"solution": "CREATE INDEX key_value ON wp_postmeta (meta_key(191), meta_value(32));\n\nSELECT post_id\nFROM wp_postmeta\nWHERE meta_key = '_sku' AND meta_value = 'SKU-1200';"
+		}
+	],
+	"completion": {
+		"perfect": [ "You read an error and fixed the query", "You found orphaned rows and autoload weight", "You went from 13,780 examined rows to 1" ],
+		"next": [ { "label": "WordPress Database Architecture course", "url": "https://4wp.dev/courses/wordpress-database-architecture/" } ]
+	}
+}

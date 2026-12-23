@@ -5,7 +5,8 @@
   "scripts": {
     "build": "wp-scripts build",
     "start": "wp-scripts start",
-    "check:graphql": "node bin/check-graphql-profile.mjs"
+    "check:graphql": "node bin/check-graphql-profile.mjs",
+    "check:sql": "node bin/check-sql-profile.mjs"
   },
   "devDependencies": {
     "@wordpress/scripts": "^26.0.0"

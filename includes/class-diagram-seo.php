@@ -49,7 +49,43 @@ class Diagram_Seo {
 			'caption'     => (string) ( $item['caption'] ?? '' ),
 			'description' => (string) ( $item['description'] ?? '' ),
 			'name'        => (string) ( $item['title'] ?? '' ),
+		) + self::size( $png_id );
+	}
+
+	/**
+	 * ImageObject of one diagram of a post, for plugins that build their own graph (LMS4WP lessons).
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $code    Mermaid source.
+	 * @return array<string, mixed> Empty when the diagram has no PNG.
+	 */
+	public static function image_object( int $post_id, string $code ): array {
+		$item = Diagram_Images::find( $post_id, $code );
+		if ( ! is_array( $item ) || '' === $item['pngUrl'] ) {
+			return array();
+		}
+
+		return self::with_optional_credit(
+			array(
+				'@type'       => 'ImageObject',
+				'contentUrl'  => $item['pngUrl'],
+				'url'         => $item['pngUrl'],
+				'caption'     => '' !== $item['caption'] ? $item['caption'] : $item['title'],
+				'description' => $item['description'],
+				'name'        => $item['title'],
+			) + self::size( (int) $item['pngId'] )
 		);
+	}
+
+	/**
+	 * @return array<string, mixed> width / height when known.
+	 */
+	private static function size( int $png_id ): array {
+		$data = Diagram_Images::image_data( $png_id );
+
+		return $data['width'] > 0 && $data['height'] > 0
+			? array( 'width' => $data['width'], 'height' => $data['height'] )
+			: array();
 	}
 
 	/**
@@ -86,6 +122,15 @@ class Diagram_Seo {
 	 */
 	public static function output_standalone_json_ld(): void {
 		if ( empty( self::$items ) || ! get_option( 'forwp_advanced_code_seo_enabled', true ) ) {
+			return;
+		}
+		/**
+		 * Images to print. A plugin that has some of them in its own schema graph removes them here.
+		 *
+		 * @param list<array<string, mixed>> $items ImageObject nodes.
+		 */
+		self::$items = (array) apply_filters( 'forwp_ac_diagram_standalone_images', self::$items );
+		if ( empty( self::$items ) ) {
 			return;
 		}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin modules: Code Block, Terminal, IDE, Diagrams, GraphQL.
+ * Plugin modules: Code Block, Terminal, IDE, Diagrams, GraphQL, SQL.
  *
  * @package ForWP\AdvancedCode
  */
@@ -19,6 +19,7 @@ class Modules {
 	public const OPTION_IDE      = 'forwp_ac_module_ide';
 	public const OPTION_DIAGRAMS = 'forwp_ac_module_diagrams';
 	public const OPTION_GRAPHQL  = 'forwp_ac_module_graphql';
+	public const OPTION_SQL      = 'forwp_ac_module_sql';
 
 	/**
 	 * Module metadata for Settings UI.
@@ -51,6 +52,11 @@ class Modules {
 				'option'      => self::OPTION_GRAPHQL,
 				'label'       => __( 'GraphQL Terminal', '4wp-advanced-code' ),
 				'description' => __( 'WPGraphQL-style query editor with variables, docs and step-by-step challenges. Runs in the browser on a training schema — no WPGraphQL plugin needed.', '4wp-advanced-code' ),
+			),
+			'sql'      => array(
+				'option'      => self::OPTION_SQL,
+				'label'       => __( 'SQL Terminal', '4wp-advanced-code' ),
+				'description' => __( 'MySQL query practice on a training WordPress database: results, error codes, EXPLAIN and indexes. Runs in the browser — the site database is never touched.', '4wp-advanced-code' ),
 			),
 		);
 	}
@@ -106,6 +112,15 @@ class Modules {
 	}
 
 	/**
+	 * Whether SQL Terminal module is active.
+	 */
+	public static function is_sql_enabled(): bool {
+		$value = get_option( self::OPTION_SQL, null );
+
+		return null === $value ? true : (bool) $value;
+	}
+
+	/**
 	 * The Settings IDE checkbox used to be disabled, so saving the form stored 0.
 	 * Unlock once now that the block exists.
 	 */
@@ -133,6 +148,8 @@ class Modules {
 				return self::is_diagrams_enabled();
 			case 'graphql':
 				return self::is_graphql_enabled();
+			case 'sql':
+				return self::is_sql_enabled();
 			default:
 				return true;
 		}

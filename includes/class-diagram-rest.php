@@ -279,7 +279,7 @@ class Diagram_Rest {
 		}
 
 		$can_edit = current_user_can( 'edit_post', $post_id );
-		if ( ! $can_edit && ( ! is_post_publicly_viewable( $post ) || post_password_required( $post ) ) ) {
+		if ( ! Diagram_Images::is_viewable( $post_id ) ) {
 			return new \WP_Error(
 				'forwp_ac_diagram_forbidden',
 				__( 'You cannot view this post.', '4wp-advanced-code' ),
@@ -367,7 +367,7 @@ class Diagram_Rest {
 						$post_id = (int) $source['databaseId'];
 					}
 					$post = get_post( $post_id );
-					if ( ! $post instanceof \WP_Post ) {
+					if ( ! $post instanceof \WP_Post || ! Diagram_Images::is_viewable( $post_id ) ) {
 						return array();
 					}
 					return Diagram_Rest::extract_from_content( $post->post_content, $post_id );

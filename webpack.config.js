@@ -33,6 +33,8 @@ const extraEntry = {
 		process.cwd(),
 		'src/blocks/graphql/view.js'
 	),
+	'blocks/sql/index': path.resolve( process.cwd(), 'src/blocks/sql/index.js' ),
+	'blocks/sql/view': path.resolve( process.cwd(), 'src/blocks/sql/view.js' ),
 };
 
 function withEntries( config ) {
